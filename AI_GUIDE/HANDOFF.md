@@ -1,6 +1,6 @@
 # 현재 상태와 인계
 
-갱신: 2026-10-15 · 담당: Codex · 단계: P0-layout 구현·로컬 검증 완료 · 다음 단계: P1
+갱신: 2026-10-15 · 담당: Codex · 단계: P0-layout 완료 · 다음 단계: P1
 
 ## frontend/backend 구조 변경 (P0-layout)
 
@@ -11,6 +11,7 @@
 - 검증: 새 worktree에서 `npm ci`, `npm run check`, `npm run deps:check`, doctor 21/21, iOS·Android 번들 통과. 기존 잠금 의존성 버전 유지 확인.
 - Expo workspace 설정·아이콘 경로·production 필수값 차단·두 폴더의 환경 파일 Git 제외 확인.
 - 백엔드를 독립 운영할지 기존 서버를 사용할지는 사용자에게 질문했고 답변 전. 서버 코드/DB/배포 변경 없음.
+- 원격 검증: [PR #1](https://github.com/Go-Jinhan/ozic-ai/pull/1)의 [CI](https://github.com/Go-Jinhan/ozic-ai/actions/runs/38623257756) 통과.
 - 작업 기록: [P0-layout](tasks/P0-layout.md). 아래 P0 검증은 최초 준비 시점의 이력이다.
 
 ## 준비한 내용

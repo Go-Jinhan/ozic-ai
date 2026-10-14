@@ -1,6 +1,6 @@
 # P0-layout — frontend/backend 구조 분리
 
-- 상태: 구현·로컬 검증 완료 (PR 통합 예정)
+- 상태: 완료 (구현·로컬 및 원격 CI 검증)
 - 담당 및 조정 담당: Codex
 - 브랜치: `chore/frontend-backend-layout`
 - worktree: `.worktrees/frontend-backend-layout`
@@ -47,4 +47,5 @@
 - frontend/backend 환경 파일과 앱 빌드 산출물 Git 제외 확인.
 - 앱 기능 변경·실서버 호출·서버 코드/DB 복사·기기/서명 빌드는 없음.
 - backend 운영 방식 답변은 아직 없으므로 실제 서버 구현 없이 준비 폴더로 인계.
-- 소스/자산은 이동만 하고 root 실행 명령과 CI를 workspace 기준으로 갱신. PR 검토와 CI 후 main 통합 예정.
+- 소스/자산은 이동만 하고 root 실행 명령과 CI를 workspace 기준으로 갱신.
+- [PR #1](https://github.com/Go-Jinhan/ozic-ai/pull/1)에서 통합 상태 추적. [원격 CI](https://github.com/Go-Jinhan/ozic-ai/actions/runs/38623257756)도 설치·타입·린트·포맷·호환성·양 플랫폼 번들 성공.

@@ -26,7 +26,7 @@
 
 ## 별도 작업 폴더
 
-추가 작업 `P0-layout`은 Codex가 구현·로컬 검증을 완료했다. PR 통합 담당은 Codex이며, 이후 frontend와 backend의 기능 파일을 각각 배정한다. 루트 lockfile·공용 계획은 계속 조정 담당 1명이 관리한다.
+추가 작업 `P0-layout`은 Codex가 구현·로컬 및 원격 CI 검증을 완료했다. 통합 상태는 [PR #1](https://github.com/Go-Jinhan/ozic-ai/pull/1)을 확인한다. 이후 frontend와 backend의 기능 파일을 각각 배정한다. 루트 lockfile·공용 계획은 계속 조정 담당 1명이 관리한다.
 
 원격 초기화 후 `main`을 통합 기준으로 사용하고 기능별 PR로 합친다. 배포 브랜치·자동 스토어 배포는 아직 없다.
 
