@@ -1,1 +1,1 @@
-export { WelcomeScreen as default } from '@/features/welcome/WelcomeScreen';
+export { ChatScreen as default } from '@/features/chat/ChatScreen';
