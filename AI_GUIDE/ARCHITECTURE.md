@@ -12,7 +12,8 @@
 ```text
 src/
   app/               Expo Router 경로·루트 레이아웃
-  features/          welcome 준비 화면·chat/types.ts API 계약
+  features/chat/     질문 UI·스트림 계약/전송·메모리 대화·출처
+  lib/http/          NDJSON 스트림 소비·취소
   lib/config/env.ts  공개 API 주소 확인
   theme/             앱 색상
 assets/              앱 자산
@@ -25,7 +26,7 @@ package.json         단일 Expo 앱
 package-lock.json    의존성 잠금 파일
 ```
 
-후속 채팅은 `src/features/chat`에서 UI·상태·도메인 로직을 나눈다. 네트워크·저장·음성 I/O는 `src/lib`의 어댑터로 분리한다. 서버 모듈을 직접 import하지 않는다. 첫 구현 범위는 [P1-streaming](tasks/P1-streaming.md)이다.
+채팅은 `src/features/chat`에서 UI·상태·계약·전송을 나눈다. `session.ts`는 UI와 독립적인 메모리 상태 및 요청 소유권을 관리한다. `stream.ts`는 fetch를 주입받고 `useChat.ts`가 expo/fetch와 AppState를 연결한다. 범용 NDJSON I/O는 `src/lib/http`에 둔다. 서버 모듈을 import하지 않는다. 검증 범위는 [P1-streaming](tasks/P1-streaming.md)에 기록한다.
 
 ## 로컬 실행
 
@@ -35,7 +36,7 @@ cp .env.example .env.local
 npm run start:go
 ```
 
-준비 화면은 API 환경변수 없이 실행된다. API 이식 시 `.env.local`의 `EXPO_PUBLIC_API_URL`을 명시하고 Metro를 다시 시작한다. 이 값과 모든 `EXPO_PUBLIC_*`는 공개 정보다.
+질문창은 API 환경변수 없이도 표시되지만 실제 전송에는 `.env.local`의 `EXPO_PUBLIC_API_URL`이 필요하다. 설정 후 Metro를 다시 시작한다. 이 값과 모든 `EXPO_PUBLIC_*`는 공개 정보다.
 
 현재 화면은 해당 SDK를 지원하는 Expo Go로 실행할 수 있다. 개발 클라이언트 모듈을 설치했으므로 `npm start`는 development build를 대상으로 할 수 있다. `npm run ios` / `npm run android`는 설치된 클라이언트를 연다. 최초 네이티브 클라이언트는 Xcode/Android SDK 환경에서 루트의 `npx expo run:ios` / `npx expo run:android`로 생성한다.
 

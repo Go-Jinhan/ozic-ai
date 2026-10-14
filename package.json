@@ -19,7 +19,8 @@
     "export:check": "expo export --platform all --output-dir dist",
     "doctor": "npx expo-doctor",
     "start:go": "expo start --go",
-    "deps:check": "expo install --check"
+    "deps:check": "expo install --check",
+    "test": "node tests/run.mjs"
   },
   "dependencies": {
     "@expo/ui": "~57.0.24",

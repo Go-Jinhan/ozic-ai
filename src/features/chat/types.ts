@@ -1,5 +1,5 @@
 /** Wire contract from hmchurch frontend/src/lib/ozicApi.ts (2026-10-15).
- * These are compile-time types, not runtime validation or an implemented client.
+ * Runtime validation lives in protocol.ts; transport lives in stream.ts.
  */
 export interface OzicMessage {
   role: 'user' | 'model';

@@ -1,0 +1,161 @@
+import { StreamInterruptedError } from '../../lib/http/ndjson';
+import { MAX_QUESTION_LENGTH } from './request';
+import type { ChatTransport } from './stream';
+import type { OzicMessage, OzicSource, OzicStreamEvent } from './types';
+
+export type AnswerStatus =
+  'streaming' | 'completed' | 'cancelled' | 'interrupted' | 'error';
+export interface ChatTurn {
+  id: number;
+  question: string;
+  answer: string;
+  sources: OzicSource[];
+  notebookIds: string[];
+  status: AnswerStatus;
+  notice?: string;
+}
+export interface ChatSnapshot {
+  turns: ChatTurn[];
+  activeId: number | null;
+}
+const newSessionId = () =>
+  `rn_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+
+/** Memory-only conversation. Request ownership guards every event and completion. */
+export class ChatSession {
+  private snapshot: ChatSnapshot = { turns: [], activeId: null };
+  private listeners = new Set<() => void>();
+  private active: { id: number; abort: AbortController } | null = null;
+  private sequence = 0;
+  private sessionId = newSessionId();
+  constructor(private transport: ChatTransport) {}
+  getSnapshot = () => this.snapshot;
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+  private publish(snapshot: ChatSnapshot) {
+    this.snapshot = snapshot;
+    this.listeners.forEach((listener) => listener());
+  }
+  private update(id: number, change: Partial<ChatTurn>, terminal = false) {
+    this.publish({
+      activeId: terminal ? null : this.snapshot.activeId,
+      turns: this.snapshot.turns.map((turn) =>
+        turn.id === id ? { ...turn, ...change } : turn,
+      ),
+    });
+  }
+  send(rawQuestion: string): boolean {
+    const question = rawQuestion.trim();
+    if (this.active || !question || question.length > MAX_QUESTION_LENGTH)
+      return false;
+    const messages: OzicMessage[] = this.snapshot.turns
+      .filter((turn) => turn.status === 'completed' && turn.answer.trim())
+      .flatMap((turn): OzicMessage[] => [
+        { role: 'user', content: turn.question },
+        { role: 'model', content: turn.answer },
+      ]);
+    messages.push({ role: 'user', content: question });
+    const id = ++this.sequence;
+    const abort = new AbortController();
+    this.active = { id, abort };
+    this.publish({
+      activeId: id,
+      turns: [
+        ...this.snapshot.turns,
+        {
+          id,
+          question,
+          answer: '',
+          sources: [],
+          notebookIds: [],
+          status: 'streaming',
+        },
+      ],
+    });
+    void this.run(id, abort, messages);
+    return true;
+  }
+  private async run(
+    id: number,
+    abort: AbortController,
+    messages: OzicMessage[],
+  ) {
+    try {
+      await this.transport({
+        messages,
+        sessionId: this.sessionId,
+        signal: abort.signal,
+        onEvent: (event) => {
+          if (this.active?.id !== id || abort.signal.aborted) return;
+          this.receive(id, event);
+        },
+      });
+      if (this.active?.id === id) throw new StreamInterruptedError();
+    } catch (error) {
+      if (this.active?.id !== id) return;
+      this.active = null;
+      this.update(
+        id,
+        {
+          status:
+            error instanceof StreamInterruptedError ? 'interrupted' : 'error',
+          notice:
+            error instanceof Error
+              ? error.message
+              : '답변을 받지 못했습니다. 다시 질문해 주세요.',
+        },
+        true,
+      );
+    }
+  }
+  private receive(id: number, event: OzicStreamEvent) {
+    const turn = this.snapshot.turns.find((item) => item.id === id);
+    if (!turn) return;
+    switch (event.type) {
+      case 'delta':
+        this.update(id, { answer: turn.answer + event.text });
+        break;
+      case 'sources':
+        this.update(id, { sources: event.items });
+        break;
+      case 'reset':
+        this.update(id, { answer: '', notebookIds: [] });
+        break;
+      case 'notebook':
+        this.update(id, { notebookIds: event.ids ?? [event.id] });
+        break;
+      case 'done':
+        this.active = null;
+        this.update(id, { status: 'completed' }, true);
+        break;
+      case 'error':
+        throw new Error(event.message);
+    }
+  }
+  stop(reason: 'cancelled' | 'interrupted' = 'cancelled') {
+    const active = this.active;
+    if (!active) return;
+    this.active = null;
+    active.abort.abort();
+    this.update(
+      active.id,
+      {
+        status: reason,
+        notice:
+          reason === 'cancelled'
+            ? '답변 생성을 중지했습니다.'
+            : '앱을 벗어나 답변이 중단되었습니다. 받은 내용은 그대로 남아 있습니다.',
+      },
+      true,
+    );
+  }
+  clear() {
+    this.stop();
+    this.sessionId = newSessionId();
+    this.publish({ turns: [], activeId: null });
+  }
+}
