@@ -1,7 +1,0 @@
-{
-  "name": "@ozic-ai/backend",
-  "version": "0.1.0",
-  "private": true,
-  "license": "UNLICENSED",
-  "description": "오직 AI 백엔드 코드 위치. 서버 이식·운영 방식 확정 전 준비 상태."
-}
