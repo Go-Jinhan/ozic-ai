@@ -1,6 +1,6 @@
 # P0 — 마이그레이션 준비
 
-- 상태: 진행 중
+- 상태: 완료
 - 담당: Codex (초기 설정 조정 담당)
 - 기준: 빈 `app-ozic-ai` 디렉터리, 2026-10-15
 - 소유 범위: 이번 초기 생성 파일 전체, 루트 설정, `AI_GUIDE/**`, `.github/**`, `src/**`
@@ -19,9 +19,11 @@
 
 - 2026-10-15: 최초 작성. Expo와 기존 서버 재사용을 제안했으며 저장소 소유자·공개 범위를 질문했다.
 
+- 2026-10-15: P0 완료. 초기 선택을 잠정 기본값으로 적용하고 검증·미결 항목을 인계 문서에 기록.
+
 ## 검증 / 인계
 
-로컬 `npm ci`, 타입·린트·포맷, Expo 호환성, doctor 21/21, iOS·Android 번들 확인 완료. API URL 설정 9개 수동 단언 통과. 상세 결과·남은 audit 알림은 [HANDOFF](../HANDOFF.md) 참조. 실제 기기·서명 빌드·실서버 호출 미수행. GitHub 비공개 저장소 생성·origin 연결 완료, 초기 push/CI 진행 중.
+로컬 `npm ci`, 타입·린트·포맷, Expo 호환성, doctor 21/21, iOS·Android 번들 확인 완료. API URL 설정 9개 수동 단언 통과. 상세 결과·남은 audit 알림은 [HANDOFF](../HANDOFF.md) 참조. 실제 기기·서명 빌드·실서버 호출 미수행. GitHub 비공개 저장소 생성·origin 연결 완료, main push와 [원격 CI](https://github.com/Go-Jinhan/ozic-ai/actions/runs/38618488644) 성공 확인. 커밋: 문서 `ed5d069`, 앱 기반 `946492b`. P0 소유 범위를 해제하며 다음 담당은 P1 착수 전 조정 담당과 범위를 배정한다.
 
 - Expo Router 설치 시 자동 peer resolution이 선택한 React DOM/worklets 버전을 SDK 57 호환 버전으로 명시해 충돌 해결. 강제 peer 무시 옵션은 사용하지 않음.
 - 질문에 답변이 없어 Expo·비공개 저장소를 잠정 기본값으로 적용. 제품/운영 결정을 사용자 확정으로 간주하지 않음.

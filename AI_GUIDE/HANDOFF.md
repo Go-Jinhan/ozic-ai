@@ -1,6 +1,6 @@
 # 현재 상태와 인계
 
-갱신: 2026-10-15 · 담당: Codex · 단계: P0 로컬 검증 완료, 초기 push/원격 CI 진행 중
+갱신: 2026-10-15 · 담당: Codex · 단계: P0 완료 · 다음 단계: P1
 
 ## 준비한 내용
 
@@ -22,7 +22,9 @@
 - `npx expo-doctor`: 21/21 통과.
 - `npm run export:check`: iOS 1,081개 / Android 1,241개 모듈 번들 생성 성공.
 - API URL 설정: 빈 값·잘못된 URL·인증정보·쿼리·fragment·운영 HTTP 차단 및 URL 정규화 9개 수동 단언 통과.
-- GitHub: [Go-Jinhan/ozic-ai](https://github.com/Go-Jinhan/ozic-ai), PRIVATE, origin 연결 확인. 초기 push/원격 CI 결과는 완료 후 추가.
+- GitHub: [Go-Jinhan/ozic-ai](https://github.com/Go-Jinhan/ozic-ai), PRIVATE, origin 연결 확인. main push 및 [원격 CI](https://github.com/Go-Jinhan/ozic-ai/actions/runs/38618488644) 성공 확인 (앱 기반 커밋 `946492b`).
+- production 설정: 미확정 앱 식별자/EAS ID로 빌드 설정 진행 차단 확인.
+- 문서 링크·환경/서명 파일 git 제외 설정 확인.
 - 실제 기기 실행·Xcode/Gradle 컴파일·서명 빌드·실서버·스토어 검증은 미수행.
 
 ## 설치 시 남은 항목
@@ -33,7 +35,7 @@ SDK 57의 lint 구성에서 ESLint 9 사용 중 지원 종료 경고도 확인�
 
 ## 다음 작업
 
-1. 사용자의 초기 선택 답변을 `DECISIONS.md`에 반영한다.
+1. 도착하는 사용자 답변을 `DECISIONS.md`에 반영한다. 현재 기본값은 Expo·비공개 저장소이며 서버 재사용은 제안 상태다.
 2. P1 담당/범위를 배정하고 작업 문서를 작성한다.
 3. 실제 사용할 서버·테스트 방식·배포 기준을 확인한다.
 4. 웹 모바일 기준 화면·질문 fixture와 NDJSON mock을 준비한다.
