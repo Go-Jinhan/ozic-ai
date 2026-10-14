@@ -1,5 +1,7 @@
 # P0-layout — frontend/backend 구조 분리
 
+> 과거 작업 기록. 이후 사용자 결정 D-011에 따라 [P0-rn-only](P0-rn-only.md)가 구조와 운영 방향을 대체한다. 아래 경로·미결 사항은 이 작업 당시의 기록이다.
+
 - 상태: 완료 (구현·로컬 및 원격 CI 검증)
 - 담당 및 조정 담당: Codex
 - 브랜치: `chore/frontend-backend-layout`
