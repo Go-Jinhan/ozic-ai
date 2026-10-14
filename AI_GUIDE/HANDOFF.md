@@ -1,6 +1,18 @@
 # 현재 상태와 인계
 
-갱신: 2026-10-15 · 담당: Codex · 단계: P0 완료 · 다음 단계: P1
+갱신: 2026-10-15 · 담당: Codex · 단계: P0-layout 완료 · 다음 단계: P1
+
+## frontend/backend 구조 변경 (P0-layout)
+
+- `frontend/`: 기존 Expo 앱 소스·자산·Expo/EAS/린트/TS 설정·환경변수 예제 이동.
+- `backend/`: 서버 역할과 이식 계획을 기록한 README·준비용 npm package. 실행 가능한 서버나 서버 스크립트는 아직 없음.
+- 루트 `package.json`·단일 `package-lock.json`으로 두 workspace를 관리. `npm ci`, `npm start`, `npm run start:go`, `npm run check`, `npm run export:check`는 루트에서 실행.
+- 앱 환경변수 위치: `frontend/.env.local`. Expo/EAS 직접 명령은 frontend에서 실행.
+- 검증: 새 worktree에서 `npm ci`, `npm run check`, `npm run deps:check`, doctor 21/21, iOS·Android 번들 통과. 기존 잠금 의존성 버전 유지 확인.
+- Expo workspace 설정·아이콘 경로·production 필수값 차단·두 폴더의 환경 파일 Git 제외 확인.
+- 백엔드를 독립 운영할지 기존 서버를 사용할지는 사용자에게 질문했고 답변 전. 서버 코드/DB/배포 변경 없음.
+- 원격 검증: [PR #1](https://github.com/Go-Jinhan/ozic-ai/pull/1)의 [CI](https://github.com/Go-Jinhan/ozic-ai/actions/runs/38623257756) 통과.
+- 작업 기록: [P0-layout](tasks/P0-layout.md). 아래 P0 검증은 최초 준비 시점의 이력이다.
 
 ## 준비한 내용
 
@@ -36,7 +48,7 @@ SDK 57의 lint 구성에서 ESLint 9 사용 중 지원 종료 경고도 확인�
 ## 다음 작업
 
 1. 도착하는 사용자 답변을 `DECISIONS.md`에 반영한다. 현재 기본값은 Expo·비공개 저장소이며 서버 재사용은 제안 상태다.
-2. P1 담당/범위를 배정하고 작업 문서를 작성한다.
+2. 프론트·백엔드 담당/범위를 분리 배정한다. 서버 운영 방식이 확정되면 별도 서버 이식 계획과 P1 작업 문서를 작성한다.
 3. 실제 사용할 서버·테스트 방식·배포 기준을 확인한다.
 4. 웹 모바일 기준 화면·질문 fixture와 NDJSON mock을 준비한다.
 5. 네이티브 스트리밍 소비·취소·reset을 먼저 검증하고 P2/P3로 진행한다.

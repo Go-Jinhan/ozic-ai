@@ -27,5 +27,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - run: npx expo install --check
+      - run: npm run deps:check
       - run: npm run export:check
