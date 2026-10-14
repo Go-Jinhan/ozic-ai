@@ -1,0 +1,42 @@
+# 현재 상태와 인계
+
+갱신: 2026-10-15 · 담당: Codex · 단계: P0 로컬 검증 완료, 초기 push/원격 CI 진행 중
+
+## 준비한 내용
+
+- 기존 웹·서버 원본 조사와 코드 기준 API/기능 목록.
+- Expo/React Native/TypeScript 최소 앱, 안전 영역·라이트/다크 준비 화면.
+- 환경변수 예제, API URL 설정, 요청·스트림 타입.
+- AI 공통 지침, 단계별 계획, 작업 계획 양식, 충돌 방지·인계 규칙.
+- CI, 타입·린트·포맷·양 플랫폼 번들 명령, EAS 프로필 초안.
+
+## 아직 구현하지 않은 내용
+
+채팅 전송·실제 API 연결, 스트림 parser, 대화 저장·복구, 연령 모드·프리셋 데이터, 출처/노트북 UI, 음성 입력, 완성 앱 아이콘, 로그인, 스토어 등록/제출.
+
+## 검증
+
+- `npm ci`: lockfile로 재설치 성공.
+- `npm run check`: 타입·ESLint·Prettier 통과.
+- `npx expo install --check`: SDK 호환 버전 확인 통과.
+- `npx expo-doctor`: 21/21 통과.
+- `npm run export:check`: iOS 1,081개 / Android 1,241개 모듈 번들 생성 성공.
+- API URL 설정: 빈 값·잘못된 URL·인증정보·쿼리·fragment·운영 HTTP 차단 및 URL 정규화 9개 수동 단언 통과.
+- GitHub: [Go-Jinhan/ozic-ai](https://github.com/Go-Jinhan/ozic-ai), PRIVATE, origin 연결 확인. 초기 push/원격 CI 결과는 완료 후 추가.
+- 실제 기기 실행·Xcode/Gradle 컴파일·서명 빌드·실서버·스토어 검증은 미수행.
+
+## 설치 시 남은 항목
+
+`npm audit fix`의 호환 범위 업데이트 후에도 28개 알림(high 18, moderate 10)이 남는다. 주요 원인은 Metro의 braces, Expo 도구의 node-forge/uuid, Router의 decode-uri-component 및 이를 참조하는 패키지다. 일부는 앱 라우팅 경로와도 관련될 수 있으므로 모두 개발 전용 문제라고 간주하지 않는다. 강제 수정은 SDK를 44로 되돌리는 등 호환성을 깨는 제안을 포함해 실행하지 않았다. P1/P5에서 공식 패치·SDK 업데이트를 재평가한다.
+
+SDK 57의 lint 구성에서 ESLint 9 사용 중 지원 종료 경고도 확인했다. 기본 앱 검사는 통과했으며, SDK/린트 도구 업그레이드는 호환성을 함께 검증한다. `npm audit` 통과 또는 취약점 0개로 보고하지 않는다.
+
+## 다음 작업
+
+1. 사용자의 초기 선택 답변을 `DECISIONS.md`에 반영한다.
+2. P1 담당/범위를 배정하고 작업 문서를 작성한다.
+3. 실제 사용할 서버·테스트 방식·배포 기준을 확인한다.
+4. 웹 모바일 기준 화면·질문 fixture와 NDJSON mock을 준비한다.
+5. 네이티브 스트리밍 소비·취소·reset을 먼저 검증하고 P2/P3로 진행한다.
+
+원본 `backend`에는 미커밋 변경이 있고 `ozic-cache-prod`도 별도로 존재한다. 임의로 checkout·rebase·복사·배포하지 않는다.
