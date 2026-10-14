@@ -24,7 +24,7 @@ P0에서는 문서와 빌드 프로필만 준비한다. Apple/Google/Expo 계정
 - [ ] 느린 네트워크·끊김·백그라운드·강제 종료·재실행 확인
 - [ ] `.env`·앱 번들·로그에 서버 비밀이나 사용자 대화가 불필요하게 포함되지 않음
 - [ ] 개발용 임시 식별자와 템플릿 자산 교체
-- [ ] EAS 연결 후 각 플랫폼 development/preview 빌드 설치 확인
+- [ ] frontend에서 EAS 연결 후 각 플랫폼 development/preview 빌드 설치 확인
 - [ ] production 서명·버전·권한·정책 입력 확인
 - [ ] TestFlight/Google Play 내부 테스트 후 검증 근거 기록
 
