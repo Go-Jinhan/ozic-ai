@@ -8,7 +8,7 @@
 새 오직 AI RN 앱 ─┘
 ```
 
-현재는 준비 화면과 개발·협업 기반까지 구성했습니다. 첫 구현은 질문 → NDJSON 실시간 답변 → 출처 열기이며, Android·iPhone에서 검증한 뒤 전체 기능을 옮깁니다. 아직 실제 채팅은 연결하지 않았습니다.
+질문 입력·전송·실시간 답변·중지·새 대화·출처/NotebookLM 링크를 구현했습니다. 기존 API 계약을 사용하며 대화는 앱 실행 중 메모리에만 보관합니다. 전체 웹 기능 이식과 양 플랫폼 실제 기기 검증은 계속 진행합니다.
 
 ## 폴더 구성
 
@@ -38,18 +38,21 @@ npm run start:go
 
 Expo SDK 57을 지원하는 Expo Go 또는 development build가 필요합니다. 개발 클라이언트로 실행할 때는 `npm start`, 시뮬레이터/에뮬레이터는 `npm run ios` / `npm run android`를 사용합니다. 최초 네이티브 클라이언트 생성은 [개발 환경 가이드](AI_GUIDE/ARCHITECTURE.md)를 참고하세요.
 
-준비 화면은 API 설정 없이 실행됩니다. 채팅 이식 시 `EXPO_PUBLIC_API_URL`에 확인된 기존 API 주소를 넣습니다. `EXPO_PUBLIC_*` 값은 공개되므로 서버 키를 넣으면 안 됩니다.
+질문창은 API 설정 없이도 표시됩니다. 실제 전송에는 `.env.local`의 `EXPO_PUBLIC_API_URL`이 필요합니다. 기존 웹 소스의 기본 운영 주소는 `https://hmchurch-be.up.railway.app`이며 사용 환경을 확인해 설정합니다. 서버는 설정에 따라 대화 원문을 외부 로그로 보낼 수 있습니다. 자동 검사는 실서버를 호출하지 않습니다. `EXPO_PUBLIC_*`에는 서버 키를 넣으면 안 됩니다.
+
+iPhone 시뮬레이터까지 함께 열려면 `npm run start:go -- --ios`를 사용합니다. 첫 전송 시 데이터 전달 안내를 확인합니다. 아직 대화 영구 저장·웹 동기화·연령 모드·음성·신고·로그인·전체 마크다운 표시는 구현 전입니다.
 
 ## 검사
 
 ```sh
 npm run check
+npm test
 npm run deps:check
 npm run doctor
 npm run export:check
 ```
 
-타입·린트·포맷·Expo 호환성·iOS/Android 번들을 확인합니다. 실제 기기 동작이나 서명 빌드는 별도 검증합니다.
+타입·린트·포맷·스트림/상태 fixture·Expo 호환성·iOS/Android 번들을 확인합니다. `npm test`는 기존 TypeScript와 Node 내장 runner를 사용하며 네트워크를 호출하지 않습니다. 실제 기기 동작이나 서명 빌드는 별도 검증합니다.
 
 ## 에이전트 작업 시작
 

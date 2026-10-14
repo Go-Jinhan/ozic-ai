@@ -1,56 +1,48 @@
 # 현재 상태와 인계
 
-갱신: 2026-10-15 · 담당: Codex · 단계: P0-rn-only 구현·로컬 검증 완료 · 다음 단계: P1
+갱신: 2026-10-15 · 담당: Codex · 현재: P1 질문·스트리밍 화면 구현, 연동/기기 수용 기준 검증 대기
 
-## 현재 구조와 확정 방향
+## 지금 가능한 것
 
-- D-011: 기존 hmchurch 웹과 새 Expo RN 앱이 기존 NestJS API·DB를 공유한다.
-- 이 저장소는 루트의 단일 RN 앱이다. 준비용 backend와 npm workspaces를 제거했다.
-- 소스·자산·Expo/EAS/TS/린트 설정·환경변수 예제는 루트 기준이다. 명령은 루트에서 실행하며 앱 공개 설정은 `.env.local`에 둔다.
-- 기존 의존성 버전을 유지한다. 원본 웹·서버·DB·배포 설정에는 변경이 없다.
-- P0-layout의 frontend/backend 구조는 과거 기록이다. [PR #1](https://github.com/Go-Jinhan/ozic-ai/pull/1)과 [작업 기록](tasks/P0-layout.md)은 D-011로 대체됐다.
-- 현재 작업 기록: [P0-rn-only](tasks/P0-rn-only.md). 통합 여부는 작업 브랜치의 PR 상태를 확인한다.
+- 준비 화면을 질문 입력창과 전송 버튼이 있는 채팅 화면으로 교체.
+- expo/fetch 기반 POST /ozic/chat NDJSON 소비, 점진 답변·출처 카드·NotebookLM 링크.
+- 중지·새 대화, AppState 이탈 시 중단, 정상 완료/취소/중단/오류 구분.
+- 완료된 대화만 다음 질문의 문맥에 포함. 이전 요청의 늦은 이벤트 차단.
+- 대화는 메모리에만 보관한다. 새 대화·앱 재시작 후 복원을 제공하지 않는다.
+- 첫 질문 전송 시 기존 서버·외부 AI 전달/운영 로그 가능성 안내와 동의.
 
-## 준비한 내용
+## 실행과 연결
 
-- 기존 웹·서버의 코드 기준 API·기능·브라우저 의존성 분석.
-- Expo/RN/TypeScript 최소 앱, 안전 영역·라이트/다크 준비 화면.
-- API URL 설정·환경변수 예제·요청과 스트림 타입.
-- AI 공통 지침·공용 계획·결정·소유 범위·별도 worktree·계획 변경·인계 규칙.
-- CI·타입·린트·포맷·양 플랫폼 번들 명령, EAS 프로필 초안.
-- 사용자 제시 여섯 기준을 MIGRATION/PLAN/RELEASE에 반영하고 [P1-streaming](tasks/P1-streaming.md) 구현·기기 검증 계획 작성.
-- [Go-Jinhan/ozic-ai](https://github.com/Go-Jinhan/ozic-ai) 비공개 저장소와 origin 연결.
+`npm run start:go -- --ios`로 iPhone 시뮬레이터를 함께 연다. 이미 Expo가 실행 중이면 해당 터미널에서 i를 누른다.
 
-## 아직 구현하지 않은 내용
+실제 전송에는 루트 `.env.local`의 `EXPO_PUBLIC_API_URL`을 설정한다. 기존 웹 기본 주소 `https://hmchurch-be.up.railway.app`를 로컬 개발 설정에 적용했다. 앱 소스에는 운영 fallback이 없고 환경 파일은 커밋하지 않는다. 사용자 제공 테스트 주소가 도착하면 해당 값으로 변경한다.
 
-실제 채팅 전송·스트림 parser·출처 UI, 대화 저장/복구, 연령 모드·프리셋 데이터, 음성 입력, 신고·설정, 로그인, 완성 아이콘, 스토어 등록/제출.
+직접 실서버 시험 질문 전송 범위는 사용자 답변 대기다. 서버 코드상 질문/답변/IP를 Discord로 전송할 수 있어 자동 검사는 mock/fixture만 사용한다. 개발 주소 적용을 실제 배포·로그 설정 확인이나 실서버 검증 완료로 간주하지 않는다.
 
-기존 공개 채팅은 로그인 없이 사용할 수 있다. 로그인은 첫 스트리밍 검증의 선행 조건이 아니다. 기기 저장·동기화·로그인 범위는 해당 단계 전에 확정한다.
+## 구현·검증 근거
 
-## 이번 구조 변경 검증
+- 작업: [P1-streaming](tasks/P1-streaming.md), 브랜치 `feat/p1-chat`, 기준 `94d8cde`.
+- 원본 frontend `8314e769` / backend `351f7923` 재확인. 원본 서버·DB·웹 변경 없음.
+- 요청·이벤트·출처 시간 링크와 NotebookLM ID/URL/문구 데이터 이식.
+- `npm test`: 실제 순수 구현을 임시 디렉터리에 컴파일해 Node 내장 runner로 15개 fixture 통과. 외부 API/네이티브 모듈 불필요.
+- 타입·ESLint·Prettier 검사, iOS/Android JS·자산 export 통과.
+- iPhone 17 Pro / iOS 26.2 시뮬레이터, Expo Go에서 입력창·전송 버튼 표시를 스크린샷으로 확인.
+- 실제 서버 답변 수신·키보드 상호작용·잠금/복귀·Android 런타임·실제 기기·서명 빌드는 미검증. P1 전체 완료로 기록하지 않음.
+- PR CI에 `npm test`를 추가. 원격 통합/CI는 해당 브랜치 PR에서 확인.
 
-- 새 worktree의 `npm ci`: 성공, 기존 잠금 의존성의 버전·메타데이터 전부 유지 확인.
-- `npm run check`: TypeScript·ESLint·Prettier 통과.
-- `npm run deps:check`: Expo 호환성 통과. `npm run doctor`: 21/21 통과.
-- `npm run export:check`: iOS 1,103개 / Android 1,241개 모듈 번들 생성 성공.
-- 이동한 소스·자산·앱 설정의 바이트 동일성, 문서 상대 링크, 루트 Expo 설정/아이콘 경로 확인.
-- production 필수 식별자 차단, 환경/서명/native/worktree Git 제외 확인. 루트 린트·타입 검사도 `.worktrees`를 제외.
-- 원격 통합·CI 상태는 `chore/rn-only`의 PR을 확인한다. 로컬 검사와 구분한다.
+## 아직 필요한 것
 
-실제 기기 실행·Xcode/Gradle 컴파일·서명 빌드·실서버 호출·스토어 검증은 미수행이다. 번들 검사만으로 P1 스트리밍 검증이 완료되지는 않는다.
+1. 사용자 테스트 환경·직접 호출 범위 확인 후 실서버 연동 검증.
+2. 양 플랫폼에서 질문·중지·EOF/오프라인·잠금/앱 전환·키보드·출처 복귀 검증.
+3. 웹의 연령 모드·질문 프리셋·정적 안내·편집/재생성/이어쓰기 이식.
+4. 답변은 현재 원문 텍스트 표시. 표/서식/본문 인용 링크 등 전체 마크다운 표현은 후속 구현.
+5. 대화 보관/삭제·복원/동기화 정책, 음성·신고·설정·필요 시 로그인.
+6. 서버 로깅/보관·AI 공유 안내 확정, 신고 접수·한도·비용·스토어 정책/계정 확인.
 
-## 남은 의존성 항목
+## 기존 준비와 작업 보존
 
-설치 시 기존과 같은 audit 28개(high 18, moderate 10)가 남는다. 주요 경로는 Metro의 braces, Expo 도구의 node-forge/uuid, Router의 decode-uri-component다. 앱 경로에 관련될 수 있어 모두 개발 전용으로 분류하지 않는다. 강제 수정은 SDK 호환성을 깨는 제안을 포함해 실행하지 않았다. P1/P5에서 공식 패치·SDK 호환성을 함께 재평가한다.
+D-011에 따라 루트 단일 Expo RN 앱이며 기존 NestJS API·DB를 공유한다. P0-rn-only는 [PR #2](https://github.com/Go-Jinhan/ozic-ai/pull/2)로 통합됐다. 비공개 [Go-Jinhan/ozic-ai](https://github.com/Go-Jinhan/ozic-ai), CI·AI 협업 규칙·EAS 프로필 초안이 있다.
 
-ESLint 9 지원 종료 경고도 확인했다. 구조 변경을 이유로 도구 버전을 일괄 올리지 않았다. audit 통과 또는 취약점 0개로 보고하지 않는다.
+main에 기존 `tsconfig.json` 미커밋 변경이 있었다(Expo 시작 시 include/포맷 갱신과 동일). P1 기능 커밋에 섞지 않는다. 다른 에이전트의 변경을 일괄 되돌리지 않는다.
 
-## 다음 작업
-
-1. P0-rn-only PR 통합 후 P1 담당·브랜치·파일 범위를 배정한다.
-2. 개인정보 없는 mock/fixture와 웹 모바일 비교 기준을 준비한다.
-3. 실서버 호출 전에 실제 API 주소·배포 커밋·테스트 데이터·외부 로깅 범위를 확인한다.
-4. 질문 → NDJSON 실시간 답변 → 출처 열기를 구현하고 Android·iPhone에서 중단·잠금·앱 전환·연결 끊김을 검증한다.
-5. P2/P3 데이터·UI·저장, P4 신고·설정·음성·필요 시 로그인으로 진행한다. 서버 비용·로깅·신고 접수·스토어 계정 일정은 병행 확인한다.
-
-원본 backend에는 미커밋 변경이 있고 ozic-cache-prod도 별도로 존재한다. 임의로 checkout·rebase·복사·배포하지 않는다.
+기존 audit 28개(high 18, moderate 10)와 ESLint 9 지원 종료 경고는 남아 있다. 이번 변경은 의존성 추가/업그레이드가 없으며 강제 audit fix를 하지 않았다. 향후 공식 패치·SDK 호환성을 함께 재평가한다.
