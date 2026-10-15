@@ -1,0 +1,41 @@
+const sources = [
+  {
+    title: '영상 fixture',
+    url: 'https://youtube.com/watch?v=fixture&t=8#part',
+    source: 'YOUTUBE',
+    startTime: 12.7,
+  },
+  {
+    title: '문서 fixture',
+    url: 'https://example.test/document',
+    source: 'CAFE',
+    startTime: null,
+  },
+];
+const content = [
+  '# 답변 fixture 🙏',
+  'OZic의 **굵은 설명**과 `코드 [1]`입니다. [1]',
+  '## 두 번째 제목',
+  '* ### 1) 목록 앞 제목',
+  '#### 작은 제목',
+  '- 첫 항목 [1, 2], [3]',
+  '바로 이어지는 설명',
+  '  - 하위 항목',
+  '    하위 설명',
+  '- 둘째 항목',
+  '',
+  '1. 순서 항목',
+  '2) 다음 항목',
+  '',
+  '> 인용 **본문** [2]',
+  '> 다음 인용 줄',
+  '',
+  '| 왼쪽 | 가운데 | 오른쪽 |',
+  '| :--- | :---: | ---: |',
+  '| **굵게** | [1, 2] | 한글 🙏 |',
+  '| a\\|b | `x|y` | 끝 |',
+  '',
+  '---',
+  '[일반 링크](https://example.test/path?x=1#part)<br/>  다음 줄',
+].join('\n');
+module.exports = { content, sources };
