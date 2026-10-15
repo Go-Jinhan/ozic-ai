@@ -1,6 +1,6 @@
 # P3-answer-integration — 기본 Expo Go에 답변 렌더러 반영
 
-- 상태: 구현·로컬 검증 완료, PR/main·Expo 반영 진행 중
+- 상태: PR #5 main 통합·기존 Expo Go 반영 완료, 사용자 기기 확인 대기
 - 담당 / 조정 담당: Codex
 - 브랜치 / worktree: `feat/p3-answer-renderer` / `/Users/jinhanbae/develop/app-ozic-ai-p3-answer`
 - 기준 커밋: main `6203a35`, 독립 P3 `3084659`
@@ -42,6 +42,9 @@ P2 교회 특수 카드·연령/질문 로직, 서버·DB·배포 설정, 패키
 ## 결과와 인계
 
 - 변경 사항 / 커밋: 독립 P3 렌더러를 일반 AI 답변에 연결. 원래 sources 배열의 번호와 기존 안전한 URL/YouTube 시간 링크 열기를 사용한다. P2 프리셋과 빈 본문 대기 문구·중단 안내를 보존한다. 공용 `npm test`에 P3 검사도 연결했다.
+- 반영 완료: [PR #5](https://github.com/Go-Jinhan/ozic-ai/pull/5)를 `5e6730c`로 main에 병합하고 기본 `/Users/jinhanbae/develop/app-ozic-ai`를 fast-forward했다. 기본 폴더에서 check·41개 테스트·iOS/Android export 재통과. 원격/기본 main의 구현이 일치한다.
+- Expo Go: 기존 8081 서버의 iOS·Android live bundle HTTP 200. 두 번들에서 `AnswerMarkdown`, `parseAnswerMarkdown`, `onSourcePress`, `PresetAnswer` 포함 확인. `/message` protocol v2의 연결 클라이언트 2개를 확인하고 reload broadcast를 전송하여 Metro 수락 응답을 받았다. 사용자 휴대폰의 화면·터치까지 확인한 것은 아니다.
+- 보존 확인: 기존 main `tsconfig.json`의 반영 전/후 SHA-256이 같음을 확인했다. P2 특수 카드·질문·연령 데이터와 패키지·lockfile·CI 설정 및 서버·DB는 수정하지 않았다.
 - 검사 명령과 실제 결과: `npm test` 총 41개(P1/P2 23 + P3 15 + 실제 ChatScreen 연결 mock 3) 통과. `npm run check` 통과. `CI=1 EXPO_NO_TELEMETRY=1 npm run export:check` iOS 1,125개 / Android 1,263개 모듈 통과. 실서버 호출 없음.
 - [PR #5](https://github.com/Go-Jinhan/ozic-ai/pull/5)의 [CI 실행](https://github.com/Go-Jinhan/ozic-ai/actions/runs/38793273193): 설치·check·41개 테스트 통과. `deps:check`는 `@expo/ui` 57.0.24→57.0.25, `expo` 57.0.29→57.0.30, `expo-router` 57.0.27→57.0.28 권장으로 실패했고 후속 CI export는 실행되지 않았다. 동일 명령이 변경 전 main `6203a35`에서도 동일하게 실패함을 확인했다. 패키지·lockfile·CI workflow diff는 없다. 로컬 양 플랫폼 export는 통과했다. offline 검사는 보조 확인만 했으며 온라인 CI 통과로 간주하거나 CI 설정을 약화하지 않았다.
 - 실제 기기 확인: 사용자 확인 대기. 실기기·서명 빌드·스토어 검증 미실행.

@@ -1,6 +1,6 @@
 # 오직 AI 앱 마이그레이션 계획
 
-최종 수정: 2026-10-16 · 조정 담당: Codex · 현재 단계: P3 마크다운 답변 채팅 연결·로컬 검증 완료, Expo 통합 진행
+최종 수정: 2026-10-16 · 조정 담당: Codex · 현재 단계: P3 마크다운 답변 main·Expo 반영 완료, 실기기 확인 잔여
 
 ## 목표와 범위
 
@@ -53,4 +53,4 @@ P5의 운영 정책·스토어 계정 확인은 P1~P4와 병행해 일정에 반
 
 P1은 PR #3으로 통합했고 사용자가 Expo Go 정상 동작을 보고했다. P2-content의 연령 선택·추천 질문·정적 안내 구현과 검증을 완료하고 PR #4를 main에 통합했다([작업 기록](tasks/P2-content.md)). P3 답변 표시(마크다운·표·인용 링크)의 채팅 연결을 마쳤으며, 다음은 실제 기기 확인과 질문 편집·재생성·이어쓰기 및 저장 정책 확정이다. P1 상세 양 플랫폼 시나리오와 P2 변경 후 실제 기기 확인은 잔여 검증으로 유지한다. 자동 검사는 mock/local fixture를 사용한다.
 
-2026-10-16 D-014: 개발 중에는 검증된 변경을 기본 main과 기존 Expo Go 서버에 즉시 반영한다. [DEV-live-preview](tasks/DEV-live-preview.md). P3 마크다운 답변 렌더러의 채팅 연결·41개 fixture·정적 검사·양 플랫폼 번들을 완료했다. [P3-answer-integration](tasks/P3-answer-integration.md)에 반영 결과와 사용자 확인 체크리스트를 기록한다. P3 전체 이식 완료는 아니다.
+2026-10-16 D-014: 개발 중에는 검증된 변경을 기본 main과 기존 Expo Go 서버에 즉시 반영한다. [DEV-live-preview](tasks/DEV-live-preview.md). P3 마크다운 답변 렌더러를 PR #5로 main·Expo 8081에 반영했고 기본 폴더에서 41개 fixture·정적 검사·양 플랫폼 번들을 재통과했다. [P3-answer-integration](tasks/P3-answer-integration.md)에 반영 결과·기존 의존성 권장 검사 실패·사용자 확인 체크리스트를 기록했다. P3 전체 이식 완료는 아니다.

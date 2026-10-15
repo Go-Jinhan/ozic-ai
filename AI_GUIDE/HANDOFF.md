@@ -1,6 +1,6 @@
 # 현재 상태와 인계
 
-갱신: 2026-10-16 · 담당: Codex · 현재: P3 마크다운 채팅 연결·검증 완료, main·기존 Expo Go 통합 진행
+갱신: 2026-10-16 · 담당: Codex · 현재: P3 마크다운 채팅 연결·main·기존 Expo Go 반영 완료
 
 ## 지금 가능한 것
 
@@ -65,8 +65,10 @@ main에 기존 `tsconfig.json` 미커밋 변경이 있었다(Expo 시작 시 inc
 
 ## 다음 실행
 
-기본 `/Users/jinhanbae/develop/app-ozic-ai`에서 `npm run start:go`를 실행한다. 현재 기존 8081 개발 서버에 P2 코드가 반영되어 같은 Expo Go 연결을 사용한다. 연결된 클라이언트에 reload를 전송했고 live iOS 번들의 새 UI 코드도 확인했다. 입력창 위 `📖 일반 모드 ▾`와 첫 화면 추천 질문·교회 안내가 P2 확인 지점이다. 별도 8082/worktree 연결은 필요하지 않다.
+기본 `/Users/jinhanbae/develop/app-ozic-ai`에서 `npm run start:go`를 실행한다. 현재 기존 8081 개발 서버에 P2와 P3 코드가 반영되어 같은 Expo Go 연결을 사용한다. P3는 PR #5(`5e6730c`)로 통합했고 iOS·Android live bundle에 새 렌더러/연결 코드 포함 및 연결 클라이언트 2개에 reload 전송·Metro 수락을 확인했다. 입력창 위 `📖 일반 모드 ▾`와 추천 질문·교회 안내는 P2, 새 AI 답변의 서식·본문 출처 번호는 P3 확인 지점이다. 별도 8082/worktree 연결은 필요하지 않다.
 
 D-014: 사용자는 개발 단계의 즉시 반영을 승인했다. 앞으로 구현·검증을 마치면 기본 main에 통합하고 기존 Expo Go에 반영한다. PR 승인이나 별도 작업 폴더 실행을 사용자에게 넘기지 않는다. 기존 미커밋 변경을 보존하며 서버·DB/스토어 배포는 별도 범위다.
 
-P3 저장 기능 전에 앱 종료 후 유지·보관 기간·삭제·복원 정책을 결정한다. `feat/p3-answer-renderer`의 채팅 연결 및 로컬 검증을 마쳤고 [P3-answer-integration](tasks/P3-answer-integration.md)에서 main·Expo 반영 상태를 기록한다. `npm test`는 기존 23개와 P3/연결 18개를 함께 실행한다. 로컬 check·양 플랫폼 export 통과. 실제 휴대폰 표시·터치는 사용자 확인 대기다.
+P3 저장 기능 전에 앱 종료 후 유지·보관 기간·삭제·복원 정책을 결정한다. [P3-answer-integration](tasks/P3-answer-integration.md)에 반영 결과와 사용자 체크리스트를 기록했다. 기본 main에서 `npm test` 41개, `npm run check`, 양 플랫폼 export 재통과. 실제 휴대폰 표시·터치는 사용자 확인 대기다.
+
+기존 의존성 확인: 온라인 `deps:check`는 Expo 권장 패치 3개 때문에 CI에서 실패했고 변경 전 main에서도 재현됐다. 패키지·lockfile·CI 설정은 보존했다. 설치·정적 검사·41개 테스트는 CI에서도 통과했으며, CI export는 앞 단계 실패로 미실행, 로컬 양 플랫폼 export는 통과했다. 패치 업데이트는 별도 범위다.

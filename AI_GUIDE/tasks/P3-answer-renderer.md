@@ -1,6 +1,6 @@
 # P3-answer-renderer — 독립 네이티브 마크다운 답변 렌더러
 
-- 상태: 독립 구현·로컬 검증 완료. 2026-10-16 사용자 요청으로 [채팅·Expo 통합](P3-answer-integration.md) 진행.
+- 상태: 독립 구현·로컬 검증 완료. 2026-10-16 [채팅·Expo 통합](P3-answer-integration.md)도 PR #5로 main·기존 Expo Go에 반영 완료. 아래는 독립 구현 당시의 기록이다.
 - 담당: Codex (P3 답변 렌더러)
 - 브랜치 / worktree: `feat/p3-answer-renderer` / `/Users/jinhanbae/develop/app-ozic-ai-p3-answer`
 - 기준 커밋: `bdc22c4` (P1 PR #3 통합)

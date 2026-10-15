@@ -4,7 +4,7 @@
 
 ## 작업 배정
 
-현재 조정 담당: Codex. P2-content와 DEV-live-preview는 main·기존 Expo Go(8081)에 반영했다. 2026-10-16 사용자의 P3 즉시 반영 요청에 따라 P3-answer-integration을 Codex에게 배정한다. 일반 답변 연결, 공용 테스트 runner, 작업·인계 문서, PR/main 통합·Expo 갱신을 담당한다. P2 특수 카드와 원본 서버·DB, 기존 tsconfig 미커밋 변경을 보존한다. D-014에 따라 PR 통합·개발 서버 갱신을 추가 확인 없이 수행한다.
+현재 조정 담당: Codex. P2-content·DEV-live-preview·P3-answer-integration을 main·기존 Expo Go(8081)에 반영했다. P3는 PR #5로 통합했고 일반 답변 연결·41개 테스트·기본 폴더 정적 검사/양 플랫폼 export·live bundle/reload를 확인했다. P2 특수 카드·원본 서버/DB·기존 tsconfig 미커밋 변경을 보존했다. 사용자 기기 체크리스트와 기존 Expo 권장 패치 검사 실패는 P3 통합 문서에 남겼다. D-014에 따라 이후에도 검증된 개발 변경을 직접 반영한다.
 
 1. 한 시점에 공용 계획을 통합하는 조정 담당을 한 명 둔다.
 2. 작업자는 `PLAN.md`, `HANDOFF.md`, `tasks/`의 진행 중 작업을 읽는다.
@@ -29,7 +29,7 @@
 | P1-streaming          | Codex | 채팅·전송·fixture·루트 화면·CI·가이드                                   | PR #3 통합, 사용자 Expo Go 확인·상세 기기 검증 잔여 |
 | P2-content            | Codex | 채팅 연령·질문·프리셋·링크·네이티브 카드, tests/, 공용 가이드           | PR #4 통합·기본 Expo Go 반영                        |
 | DEV-live-preview      | Codex | main 통합·공용 규칙·기존 Expo 갱신                                      | 완료, D-014·8081 반영                               |
-| P3-answer-integration | Codex | answer 렌더러·ChatScreen 일반 본문 연결·tests/·공용 계획/인계·Expo 갱신 | 진행 중, feat/p3-answer-renderer                    |
+| P3-answer-integration | Codex | answer 렌더러·ChatScreen 일반 본문 연결·tests/·공용 계획/인계·Expo 갱신 | PR #5 main·Expo 반영 완료, 사용자 기기 확인 대기    |
 
 ## 별도 작업 폴더
 
