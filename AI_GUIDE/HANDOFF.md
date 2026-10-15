@@ -64,7 +64,7 @@ main에 기존 `tsconfig.json` 미커밋 변경이 있었다(Expo 시작 시 inc
 
 ## 다음 실행
 
-기본 `/Users/jinhanbae/develop/app-ozic-ai`에서 `npm run start:go`를 실행한다. 현재 기존 8081 개발 서버에 P2 코드가 반영되어 같은 Expo Go 연결을 사용한다. 입력창 위 `📖 일반 모드 ▾`와 첫 화면 추천 질문·교회 안내가 P2 확인 지점이다. 별도 8082/worktree 연결은 필요하지 않다.
+기본 `/Users/jinhanbae/develop/app-ozic-ai`에서 `npm run start:go`를 실행한다. 현재 기존 8081 개발 서버에 P2 코드가 반영되어 같은 Expo Go 연결을 사용한다. 연결된 클라이언트에 reload를 전송했고 live iOS 번들의 새 UI 코드도 확인했다. 입력창 위 `📖 일반 모드 ▾`와 첫 화면 추천 질문·교회 안내가 P2 확인 지점이다. 별도 8082/worktree 연결은 필요하지 않다.
 
 D-014: 사용자는 개발 단계의 즉시 반영을 승인했다. 앞으로 구현·검증을 마치면 기본 main에 통합하고 기존 Expo Go에 반영한다. PR 승인이나 별도 작업 폴더 실행을 사용자에게 넘기지 않는다. 기존 미커밋 변경을 보존하며 서버·DB/스토어 배포는 별도 범위다.
 

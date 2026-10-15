@@ -28,7 +28,7 @@
 | P0-rn-only       | Codex | 루트 앱·공용 설정·가이드                                      | 구현·로컬 검증 완료, PR 통합 후 소유권 해제         |
 | P1-streaming     | Codex | 채팅·전송·fixture·루트 화면·CI·가이드                         | PR #3 통합, 사용자 Expo Go 확인·상세 기기 검증 잔여 |
 | P2-content       | Codex | 채팅 연령·질문·프리셋·링크·네이티브 카드, tests/, 공용 가이드 | PR #4 통합·기본 Expo Go 반영                        |
-| DEV-live-preview | Codex | main 통합·공용 규칙·기존 Expo 갱신                            | 진행 중, D-014                                      |
+| DEV-live-preview | Codex | main 통합·공용 규칙·기존 Expo 갱신                            | 완료, D-014·8081 반영                               |
 
 ## 별도 작업 폴더
 
