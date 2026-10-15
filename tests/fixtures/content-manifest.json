@@ -1,0 +1,54 @@
+{
+  "source": "hmchurch/frontend",
+  "commit": "8314e76930c5786f170a425fb3ee5407fb5da563",
+  "entries": [
+    {
+      "module": "ageTiers",
+      "file": "lib/ozicAgeTiers.ts",
+      "name": "AGE_TIERS",
+      "sha256": "9875c18182214b861122f22ad8a692fb03782b4bd68d1b45dbe575013e6b0c9e"
+    },
+    {
+      "module": "theologyQuestions",
+      "file": "data/ozic/theologyQuestions.ts",
+      "name": "AGE_THEOLOGY_QUESTIONS",
+      "sha256": "44d158084b70527751929ea26ea02b5da8be862d4d6b142ec48137a525fc8d91"
+    },
+    {
+      "module": "presetAnswers",
+      "file": "lib/presetAnswers.ts",
+      "name": "PRESET_ANSWERS",
+      "sha256": "d24cc1edfcfc39b843dbc39c01fd7d3ce1e8247899202f508286ff5674e5a007"
+    },
+    {
+      "module": "presetAnswers",
+      "file": "lib/presetAnswers.ts",
+      "name": "CHURCH_INFO_CHIPS",
+      "sha256": "be199280fbd59db0c67f0dd9544545ec0281ef946528ef91d00977db30b39d94"
+    },
+    {
+      "module": "churchLinks",
+      "file": "data/churchLinks.ts",
+      "name": "CHURCH_LINKS",
+      "sha256": "02d5f0f5d75ab5c8b2ebdb6c060979b8f034e35a77af7b714306cbb94f2424d0"
+    },
+    {
+      "module": "pastorProfile",
+      "file": "components/ozic/PastorProfileDetail.tsx",
+      "name": "DETAILED_CAREER",
+      "sha256": "c1494446350857f75c8d8bdfdac2e84c382094e1bdb7dd6253c8bd19aaf9cc53"
+    },
+    {
+      "module": "pastorProfile",
+      "file": "components/ozic/PastorProfileDetail.tsx",
+      "name": "THESES",
+      "sha256": "47a5fc0aab0f5ba1b490fc859c32e31c04f69664895be783656276f59327c0f9"
+    },
+    {
+      "module": "pastorProfile",
+      "file": "data/pastorBooks.ts",
+      "name": "ALL_BOOKS",
+      "sha256": "6a7556e6066cd44aeddc7fd887bfdbc93cc32f90c329535a988c9aa526796fe0"
+    }
+  ]
+}
