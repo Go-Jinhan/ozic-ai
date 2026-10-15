@@ -1,6 +1,6 @@
 # 현재 상태와 인계
 
-갱신: 2026-10-15 · 담당: Codex · 현재: P2 연령·추천 질문·교회 안내 구현 및 로컬 검증 완료
+갱신: 2026-10-16 · 담당: Codex · 현재: P2 main 통합·기존 Expo Go 개발 서버에 반영
 
 ## 지금 가능한 것
 
@@ -26,7 +26,7 @@
 
 ## P2 구현·검증 근거
 
-- 작업: [P2-content](tasks/P2-content.md), 브랜치 `feat/p2-content`, worktree `.worktrees/p2-content`, 기준 `bdc22c4`, 구현 커밋 `f9ca1d4`, [PR #4](https://github.com/Go-Jinhan/ozic-ai/pull/4) 검토 대기.
+- 작업: [P2-content](tasks/P2-content.md), 브랜치 `feat/p2-content`, worktree `.worktrees/p2-content`, 기준 `bdc22c4`, 구현 커밋 `f9ca1d4`, [PR #4](https://github.com/Go-Jinhan/ozic-ai/pull/4) 통합 완료(`93972c1`).
 - 사용자가 Expo Go 설치 후 정상 동작을 보고해 다음 단계 진행. 기종·OS·검증 항목은 특정되지 않아 P1 상세 양 플랫폼 검증을 모두 완료 처리하지 않음.
 - `npm test` 23개 통과: 기존 15개 + 원본 8개 데이터 export 지문 비교, 모드별 전송·프리셋·문맥·입력 한도·순환·카드·링크 8개 회귀 검사.
 - `npm run check` 및 iOS/Android export 통과. 의존성/lockfile·원본 웹/서버 변경 없음.
@@ -64,4 +64,8 @@ main에 기존 `tsconfig.json` 미커밋 변경이 있었다(Expo 시작 시 inc
 
 ## 다음 실행
 
-P2 확인은 `.worktrees/p2-content` 루트에서 `npm run start:go`로 시작한다. P2 worktree의 gitignore된 `.env.local`에는 기존 RN 앱의 공개 `EXPO_PUBLIC_API_URL` 한 항목만 동일하게 적용했다. 원본 웹·서버의 환경 파일은 읽거나 복사하지 않았다. 정적 안내는 API 설정 없이 확인 가능하다. P3 저장 기능 전에 앱 종료 후 유지·보관 기간·삭제·복원 정책을 결정한다.
+기본 `/Users/jinhanbae/develop/app-ozic-ai`에서 `npm run start:go`를 실행한다. 현재 기존 8081 개발 서버에 P2 코드가 반영되어 같은 Expo Go 연결을 사용한다. 입력창 위 `📖 일반 모드 ▾`와 첫 화면 추천 질문·교회 안내가 P2 확인 지점이다. 별도 8082/worktree 연결은 필요하지 않다.
+
+D-014: 사용자는 개발 단계의 즉시 반영을 승인했다. 앞으로 구현·검증을 마치면 기본 main에 통합하고 기존 Expo Go에 반영한다. PR 승인이나 별도 작업 폴더 실행을 사용자에게 넘기지 않는다. 기존 미커밋 변경을 보존하며 서버·DB/스토어 배포는 별도 범위다.
+
+P3 저장 기능 전에 앱 종료 후 유지·보관 기간·삭제·복원 정책을 결정한다. 별도 `feat/p3-answer-renderer`의 독립 렌더러는 채팅 통합 작업이 남아 있다.
