@@ -16,6 +16,7 @@ import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from '@/theme/colors';
+import { AnswerMarkdown } from '@/features/answer';
 import { openExternalLink } from '@/lib/links/openExternalLink';
 import { AgeSelector, ChatSuggestions } from './ChatSuggestions';
 import { getAgeTier, type AgeTierId } from './content/ageTiers';
@@ -65,12 +66,21 @@ function Answer({
         </View>
         {turn.kind === 'preset' ? (
           <PresetAnswer content={turn.answer} palette={palette} />
+        ) : turn.answer ? (
+          <AnswerMarkdown
+            content={turn.answer}
+            sources={turn.sources}
+            palette={palette}
+            onSourcePress={(number) =>
+              openExternalLink(() => buildSourceLink(turn.sources[number - 1]))
+            }
+            onLinkPress={(url) => openExternalLink(() => safeExternalUrl(url))}
+          />
         ) : (
           <Text selectable style={[styles.body, { color: palette.text }]}>
-            {turn.answer ||
-              (turn.status === 'streaming'
-                ? '자료를 살펴보고 있어요…'
-                : '아직 받은 답변이 없습니다.')}
+            {turn.status === 'streaming'
+              ? '자료를 살펴보고 있어요…'
+              : '아직 받은 답변이 없습니다.'}
           </Text>
         )}
         {turn.notice && (
