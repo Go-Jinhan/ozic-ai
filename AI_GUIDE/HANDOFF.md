@@ -26,7 +26,7 @@
 
 ## P2 구현·검증 근거
 
-- 작업: [P2-content](tasks/P2-content.md), 브랜치 `feat/p2-content`, worktree `.worktrees/p2-content`, 기준 `bdc22c4`.
+- 작업: [P2-content](tasks/P2-content.md), 브랜치 `feat/p2-content`, worktree `.worktrees/p2-content`, 기준 `bdc22c4`, 구현 커밋 `f9ca1d4`, [PR #4](https://github.com/Go-Jinhan/ozic-ai/pull/4) 검토 대기.
 - 사용자가 Expo Go 설치 후 정상 동작을 보고해 다음 단계 진행. 기종·OS·검증 항목은 특정되지 않아 P1 상세 양 플랫폼 검증을 모두 완료 처리하지 않음.
 - `npm test` 23개 통과: 기존 15개 + 원본 8개 데이터 export 지문 비교, 모드별 전송·프리셋·문맥·입력 한도·순환·카드·링크 8개 회귀 검사.
 - `npm run check` 및 iOS/Android export 통과. 의존성/lockfile·원본 웹/서버 변경 없음.
@@ -64,4 +64,4 @@ main에 기존 `tsconfig.json` 미커밋 변경이 있었다(Expo 시작 시 inc
 
 ## 다음 실행
 
-P2 확인은 `.worktrees/p2-content` 루트에서 `npm run start:go`로 시작한다. 실제 API 설정은 기존 앱의 공개 `EXPO_PUBLIC_API_URL`을 명시하고, 원본 서버의 환경 파일은 복사하지 않는다. 정적 안내는 API 설정 없이 확인 가능하다. P3 저장 기능 전에 앱 종료 후 유지·보관 기간·삭제·복원 정책을 결정한다.
+P2 확인은 `.worktrees/p2-content` 루트에서 `npm run start:go`로 시작한다. P2 worktree의 gitignore된 `.env.local`에는 기존 RN 앱의 공개 `EXPO_PUBLIC_API_URL` 한 항목만 동일하게 적용했다. 원본 웹·서버의 환경 파일은 읽거나 복사하지 않았다. 정적 안내는 API 설정 없이 확인 가능하다. P3 저장 기능 전에 앱 종료 후 유지·보관 기간·삭제·복원 정책을 결정한다.

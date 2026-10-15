@@ -40,7 +40,7 @@ P3의 저장·복구·편집·재생성·전체 AI 마크다운 렌더링, 음�
 
 ## 결과와 인계
 
-- 변경 사항 / 커밋: 5개 연령, 원본 122개 질문, 교회 안내 6종/alias 26개, 정적 서식/웹 링크·5개 채널·목사 상세 카드 구현. 브랜치 `feat/p2-content`.
+- 변경 사항 / 커밋: 5개 연령, 원본 122개 질문, 교회 안내 6종/alias 26개, 정적 서식/웹 링크·5개 채널·목사 상세 카드 구현. 구현 커밋 `f9ca1d4`, [PR #4](https://github.com/Go-Jinhan/ozic-ai/pull/4), 브랜치 `feat/p2-content`.
 - 검사 명령과 실제 결과: `npm ci --no-audit --no-fund`, `npm test` 23개, `npm run check`, `npm run export:check` iOS/Android 성공. 원본 8개 export의 JSON SHA-256 지문 비교로 문구·데이터 보존 확인. 의존성 추가/lockfile 변경 없음.
 - 시뮬레이터: iPhone 17 Pro / iOS 26.2 Expo Go에서 새 추천 질문·연령 선택 버튼·입력창 렌더 확인(`/tmp/ozic-p2-ios.png`). 개발 서버 localhost가 IPv6에만 바인딩하고 Expo manifest는 IPv4를 가리키는 로컬 연결 문제를 실행 옵션으로 해결했으며 소스/설정 변경 없음.
 - 정적 렌더러 검사에서 제목 바로 다음 목록이 붙는 케이스를 발견·수정하고 23개 테스트 재통과. 보조 웹 UI 실행은 네이티브 전용 앱 설정으로 화면 대기 실패, 검증 성공 근거로 사용하지 않음.
