@@ -29,6 +29,8 @@ try {
       output,
       'src/features/chat/session.ts',
       'src/features/chat/stream.ts',
+      'src/features/chat/content/presetDocument.ts',
+      'src/features/chat/content/pastorProfile.ts',
     ],
     { stdio: 'inherit' },
   );

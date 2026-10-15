@@ -1,4 +1,6 @@
 import { StreamInterruptedError } from '../../lib/http/ndjson';
+import { injectAgePrompt, type AgeTierId } from './content/ageTiers';
+import { findPreset } from './content/selection';
 import { MAX_QUESTION_LENGTH } from './request';
 import type { ChatTransport } from './stream';
 import type { OzicMessage, OzicSource, OzicStreamEvent } from './types';
@@ -12,6 +14,7 @@ export interface ChatTurn {
   sources: OzicSource[];
   notebookIds: string[];
   status: AnswerStatus;
+  kind?: 'preset';
   notice?: string;
 }
 export interface ChatSnapshot {
@@ -48,17 +51,36 @@ export class ChatSession {
       ),
     });
   }
-  send(rawQuestion: string): boolean {
+  send(rawQuestion: string, age: AgeTierId = 'general'): boolean {
     const question = rawQuestion.trim();
     if (this.active || !question || question.length > MAX_QUESTION_LENGTH)
       return false;
+    const preset = findPreset(question, age);
+    if (preset) {
+      this.publish({
+        activeId: null,
+        turns: [
+          ...this.snapshot.turns,
+          {
+            id: ++this.sequence,
+            question,
+            answer: preset.content,
+            sources: [],
+            notebookIds: [],
+            status: 'completed',
+            kind: 'preset',
+          },
+        ],
+      });
+      return true;
+    }
     const messages: OzicMessage[] = this.snapshot.turns
       .filter((turn) => turn.status === 'completed' && turn.answer.trim())
       .flatMap((turn): OzicMessage[] => [
         { role: 'user', content: turn.question },
         { role: 'model', content: turn.answer },
       ]);
-    messages.push({ role: 'user', content: question });
+    messages.push({ role: 'user', content: injectAgePrompt(question, age) });
     const id = ++this.sequence;
     const abort = new AbortController();
     this.active = { id, abort };
