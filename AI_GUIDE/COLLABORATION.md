@@ -6,6 +6,8 @@
 
 현재 조정 담당: Codex. P2-content·DEV-live-preview·P3-answer-integration을 main·기존 Expo Go(8081)에 반영했다. P3는 PR #5로 통합했고 일반 답변 연결·41개 테스트·기본 폴더 정적 검사/양 플랫폼 export·live bundle/reload를 확인했다. P2 특수 카드·원본 서버/DB·기존 tsconfig 미커밋 변경을 보존했다. 사용자 기기 체크리스트와 기존 Expo 권장 패치 검사 실패는 P3 통합 문서에 남겼다. D-014에 따라 이후에도 검증된 개발 변경을 직접 반영한다.
 
+2026-10-16 후속: PLAN-next-session으로 현재 진척과 D-015의 대화 복구·백그라운드 생성·완료 알림 계획을 문서화했다. 사용자는 다음 구현을 새 세션에서 시작하도록 요청했다. 상세 계획에 적힌 단계별 ID는 예정이며 구현 소유권은 아직 배정하지 않았다. 이번 문서 정리에는 서브에이전트를 실행하지 않았다.
+
 1. 한 시점에 공용 계획을 통합하는 조정 담당을 한 명 둔다.
 2. 작업자는 `PLAN.md`, `HANDOFF.md`, `tasks/`의 진행 중 작업을 읽는다.
 3. 조정 담당이 고유 ID(예: `P1-stream-contract`)와 파일·디렉터리 범위를 배정한다. 중복 범위는 순차 작업한다.
@@ -22,14 +24,16 @@
 
 새 작업 착수 시 조정 담당과 아래 배정표를 갱신한다. 시간 경과만으로 다른 작업의 소유권을 가져오지 않는다.
 
-| 작업                  | 담당  | 범위                                                                    | 상태                                                            |
-| --------------------- | ----- | ----------------------------------------------------------------------- | --------------------------------------------------------------- |
-| P0-bootstrap          | Codex | 초기 생성 파일 전체                                                     | 완료·소유권 해제                                                |
-| P0-rn-only            | Codex | 루트 앱·공용 설정·가이드                                                | 구현·로컬 검증 완료, PR 통합 후 소유권 해제                     |
-| P1-streaming          | Codex | 채팅·전송·fixture·루트 화면·CI·가이드                                   | PR #3 통합, 사용자 Expo Go 확인·상세 기기 검증 잔여             |
-| P2-content            | Codex | 채팅 연령·질문·프리셋·링크·네이티브 카드, tests/, 공용 가이드           | PR #4 통합·기본 Expo Go 반영                                    |
-| DEV-live-preview      | Codex | main 통합·공용 규칙·기존 Expo 갱신                                      | 완료, D-014·8081 반영                                           |
-| P3-answer-integration | Codex | answer 렌더러·ChatScreen 일반 본문 연결·tests/·공용 계획/인계·Expo 갱신 | PR #5 main·Expo 반영·사용자 정상 표시 확인, 상세 기기 검증 잔여 |
+| 작업                   | 담당   | 범위                                                                                              | 상태                                                            |
+| ---------------------- | ------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| P0-bootstrap           | Codex  | 초기 생성 파일 전체                                                                               | 완료·소유권 해제                                                |
+| P0-rn-only             | Codex  | 루트 앱·공용 설정·가이드                                                                          | PR #2 통합 완료·소유권 해제                                     |
+| P1-streaming           | Codex  | 채팅·전송·fixture·루트 화면·CI·가이드                                                             | PR #3 통합, 사용자 Expo Go 확인·상세 기기 검증 잔여             |
+| P2-content             | Codex  | 채팅 연령·질문·프리셋·링크·네이티브 카드, tests/, 공용 가이드                                     | PR #4 통합·기본 Expo Go 반영                                    |
+| DEV-live-preview       | Codex  | main 통합·공용 규칙·기존 Expo 갱신                                                                | 완료, D-014·8081 반영                                           |
+| P3-answer-integration  | Codex  | answer 렌더러·ChatScreen 일반 본문 연결·tests/·공용 계획/인계·Expo 갱신                           | PR #5 main·Expo 반영·사용자 정상 표시 확인, 상세 기기 검증 잔여 |
+| PLAN-next-session      | Codex  | README·PLAN·HANDOFF·DECISIONS·COLLABORATION, tasks/PLAN-next-session.md·P3-background-recovery.md | 문서 정리·검증 완료·소유권 해제                                 |
+| P3-background-recovery | 미배정 | 후속 저장/복구·서버 별도 작업 계약·완료 알림 계획                                                 | 계획 작성 완료·구현 대기, 다음 세션에서 단계별 배정             |
 
 ## 별도 작업 폴더
 
