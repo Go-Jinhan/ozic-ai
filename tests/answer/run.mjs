@@ -31,6 +31,7 @@ try {
       '--outDir',
       output,
       'src/features/answer/index.ts',
+      'src/features/chat/protocol.ts',
     ],
     { stdio: 'inherit' },
   );

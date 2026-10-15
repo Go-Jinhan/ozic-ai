@@ -49,3 +49,11 @@ try {
 } finally {
   rmSync(output, { recursive: true, force: true });
 }
+
+if (!process.exitCode) {
+  const answerTests = spawnSync(process.execPath, ['tests/answer/run.mjs'], {
+    stdio: 'inherit',
+  });
+  process.exitCode = answerTests.status || 0;
+  if (answerTests.error || answerTests.signal) process.exitCode = 1;
+}
