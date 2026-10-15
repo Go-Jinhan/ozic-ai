@@ -19,7 +19,7 @@
 - 브라우저 UI를 그대로 복사하지 않는다. `window`, DOM, CSS, Web Speech, `sessionStorage` 의존성은 네이티브 방식으로 대체한다.
 - 근거는 [소스 분석](AI_GUIDE/SOURCE_MAP.md)과 현재 코드다. 원본의 오래된 계획서는 현재 동작보다 우선하지 않는다.
 - 담당 밖의 파일, 공용 설정, lockfile을 수정하기 전에 조정 담당과 범위를 합의한다. 기존 변경을 되돌리거나 덮어쓰지 않는다.
-- 일반 작업은 별도 branch/worktree에서 수행한다. 공유 폴더에서 `checkout`, `reset --hard`, `clean`, 강제 push를 하지 않는다.
+- 일반 작업은 별도 branch/worktree에서 수행할 수 있으나, 개발 단계에서는 검증된 변경을 기본 작업 폴더 `main`에 바로 통합하고 기존 Expo Go 개발 서버(기본 8081)에 반영한다(사용자 승인, D-014). PR은 검증 후 직접 통합하며 별도 승인·작업 폴더 실행을 사용자에게 요구하지 않는다. 공유 폴더에서 `checkout`, `reset --hard`, `clean`, 강제 push를 하지 않는다.
 
 ## 구현·검증
 

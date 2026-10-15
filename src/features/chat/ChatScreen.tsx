@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -17,6 +16,11 @@ import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from '@/theme/colors';
+import { openExternalLink } from '@/lib/links/openExternalLink';
+import { AgeSelector, ChatSuggestions } from './ChatSuggestions';
+import { getAgeTier, type AgeTierId } from './content/ageTiers';
+import { findPreset } from './content/selection';
+import { PresetAnswer } from './PresetAnswer';
 import { GEMINI_NOTEBOOKS_DATA } from './notebooks';
 import { buildSourceLink, safeExternalUrl } from './protocol';
 import { MAX_QUESTION_LENGTH } from './request';
@@ -24,20 +28,6 @@ import type { ChatTurn } from './session';
 import { useChat } from './useChat';
 
 type Palette = typeof colors.light | typeof colors.dark;
-
-function openSource(makeUrl: () => string) {
-  try {
-    const url = makeUrl();
-    void Linking.openURL(url).catch(() =>
-      Alert.alert(
-        '출처를 열지 못했어요',
-        '연결 상태를 확인하고 다시 눌러 주세요.',
-      ),
-    );
-  } catch {
-    Alert.alert('출처를 열지 못했어요', '출처 주소를 확인할 수 없습니다.');
-  }
-}
 
 function Answer({
   turn,
@@ -73,12 +63,16 @@ function Answer({
             />
           )}
         </View>
-        <Text selectable style={[styles.body, { color: palette.text }]}>
-          {turn.answer ||
-            (turn.status === 'streaming'
-              ? '자료를 살펴보고 있어요…'
-              : '아직 받은 답변이 없습니다.')}
-        </Text>
+        {turn.kind === 'preset' ? (
+          <PresetAnswer content={turn.answer} palette={palette} />
+        ) : (
+          <Text selectable style={[styles.body, { color: palette.text }]}>
+            {turn.answer ||
+              (turn.status === 'streaming'
+                ? '자료를 살펴보고 있어요…'
+                : '아직 받은 답변이 없습니다.')}
+          </Text>
+        )}
         {turn.notice && (
           <View style={[styles.notice, { borderColor: palette.border }]}>
             <Text
@@ -108,7 +102,7 @@ function Answer({
                 key={`${source.url}-${index}`}
                 accessibilityRole="link"
                 accessibilityLabel={`출처 ${index + 1}. ${source.title}`}
-                onPress={() => openSource(() => buildSourceLink(source))}
+                onPress={() => openExternalLink(() => buildSourceLink(source))}
                 style={({ pressed }) => [
                   styles.sourceCard,
                   {
@@ -151,7 +145,9 @@ function Answer({
             <Pressable
               key={notebook.id}
               accessibilityRole="link"
-              onPress={() => openSource(() => safeExternalUrl(notebook.url))}
+              onPress={() =>
+                openExternalLink(() => safeExternalUrl(notebook.url))
+              }
               style={[styles.notebook, { borderColor: palette.border }]}
             >
               <Text style={[styles.meta, { color: palette.secondary }]}>
@@ -171,6 +167,10 @@ export function ChatScreen() {
   const palette = colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const { turns, activeId, session } = useChat();
   const [draft, setDraft] = useState('');
+  const [age, setAge] = useState<AgeTierId>('general');
+  const [ageMenuOpen, setAgeMenuOpen] = useState(false);
+  const [inputFocused, setInputFocused] = useState(false);
+  const [awaitingConsent, setAwaitingConsent] = useState(false);
   const [consented, setConsented] = useState(false);
   const [showLatest, setShowLatest] = useState(false);
   const consentPending = useRef(false);
@@ -179,21 +179,22 @@ export function ChatScreen() {
   const followBottom = useRef(true);
   const busy = activeId !== null;
 
-  const send = () => {
-    if (!draft.trim() || busy || consentPending.current) return;
-    const question = draft;
+  const send = (selectedQuestion?: string) => {
+    const question = selectedQuestion ?? draft;
+    if (!question.trim() || busy || consentPending.current) return;
     const submit = () => {
-      if (session.send(question)) {
+      if (session.send(question, age)) {
         setDraft('');
         followBottom.current = true;
         setShowLatest(false);
       }
     };
-    if (consented) {
+    if (consented || findPreset(question, age)) {
       submit();
       return;
     }
     consentPending.current = true;
+    setAwaitingConsent(true);
     Alert.alert(
       '질문 전송 안내',
       '질문과 대화 내용은 답변 생성을 위해 교회 서버와 외부 AI 서비스에 전달됩니다. 서버 설정에 따라 운영 로그로 보관될 수 있습니다. 개인정보는 입력하지 말아 주세요.',
@@ -203,12 +204,14 @@ export function ChatScreen() {
           style: 'cancel',
           onPress: () => {
             consentPending.current = false;
+            setAwaitingConsent(false);
           },
         },
         {
           text: '동의하고 질문하기',
           onPress: () => {
             consentPending.current = false;
+            setAwaitingConsent(false);
             setConsented(true);
             submit();
           },
@@ -218,12 +221,13 @@ export function ChatScreen() {
         cancelable: true,
         onDismiss: () => {
           consentPending.current = false;
+          setAwaitingConsent(false);
         },
       },
     );
   };
   const newConversation = () => {
-    if (!turns.length) return;
+    if (!turns.length || consentPending.current) return;
     Alert.alert(
       '새 대화를 시작할까요?',
       '현재 대화는 이 앱을 사용하는 동안만 보관되며, 새 대화를 시작하면 지워집니다.',
@@ -274,10 +278,10 @@ export function ChatScreen() {
           </View>
           <Pressable
             onPress={newConversation}
-            disabled={!turns.length}
+            disabled={!turns.length || awaitingConsent}
             accessibilityRole="button"
             accessibilityLabel="새 대화 시작"
-            accessibilityState={{ disabled: !turns.length }}
+            accessibilityState={{ disabled: !turns.length || awaitingConsent }}
             style={[
               styles.newChat,
               { borderColor: palette.border, opacity: turns.length ? 1 : 0.45 },
@@ -297,7 +301,7 @@ export function ChatScreen() {
           onScroll={onScroll}
           scrollEventThrottle={100}
           onContentSizeChange={() => {
-            if (followBottom.current)
+            if (turns.length > 0 && followBottom.current)
               scroll.current?.scrollToEnd({ animated: false });
           }}
         >
@@ -315,13 +319,13 @@ export function ChatScreen() {
               <Text style={[styles.description, { color: palette.secondary }]}>
                 성경과 신앙에 대한 질문을{'\n'}아래 입력창에 적어 주세요.
               </Text>
-              <View
-                style={[styles.welcomeNote, { borderColor: palette.border }]}
-              >
-                <Text style={[styles.meta, { color: palette.secondary }]}>
-                  답변과 함께 참고한 자료도 살펴볼 수 있어요.
-                </Text>
-              </View>
+              <ChatSuggestions
+                key={age}
+                age={age}
+                palette={palette}
+                onSelect={send}
+                paused={ageMenuOpen || inputFocused || awaitingConsent}
+              />
             </View>
           ) : (
             turns.map((turn) => (
@@ -337,7 +341,7 @@ export function ChatScreen() {
             ))
           )}
         </ScrollView>
-        {showLatest && (
+        {showLatest && turns.length > 0 && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="최신 답변으로 이동"
@@ -357,6 +361,13 @@ export function ChatScreen() {
           </Pressable>
         )}
         <View style={[styles.composerArea, { borderTopColor: palette.border }]}>
+          <AgeSelector
+            age={age}
+            palette={palette}
+            disabled={busy || awaitingConsent}
+            onChange={setAge}
+            onOpenChange={setAgeMenuOpen}
+          />
           <View
             style={[
               styles.composer,
@@ -369,7 +380,13 @@ export function ChatScreen() {
               accessibilityLabel="질문 입력"
               value={draft}
               onChangeText={setDraft}
-              placeholder="궁금한 내용을 입력해 주세요"
+              onFocus={() => setInputFocused(true)}
+              onBlur={() => setInputFocused(false)}
+              placeholder={
+                age === 'general'
+                  ? '궁금한 내용을 입력해 주세요'
+                  : `${getAgeTier(age).badge} 눈높이로 질문해 보세요`
+              }
               placeholderTextColor={palette.secondary}
               multiline
               maxLength={MAX_QUESTION_LENGTH}
@@ -382,7 +399,7 @@ export function ChatScreen() {
               accessibilityLabel={busy ? '답변 생성 중지' : '질문 전송'}
               accessibilityState={{ disabled: !busy && !draft.trim() }}
               disabled={!busy && !draft.trim()}
-              onPress={busy ? () => session.stop() : send}
+              onPress={busy ? () => session.stop() : () => send()}
               style={({ pressed }) => [
                 styles.send,
                 {
@@ -442,7 +459,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: 32,
   },
-  welcome: { flex: 1, justifyContent: 'center', paddingVertical: 30, gap: 20 },
+  welcome: { flex: 1, justifyContent: 'center', paddingVertical: 12, gap: 20 },
   eyebrow: { fontSize: 13, letterSpacing: 0.3 },
   title: {
     fontSize: 36,
@@ -451,7 +468,6 @@ const styles = StyleSheet.create({
     letterSpacing: -1.5,
   },
   description: { fontSize: 17, lineHeight: 28 },
-  welcomeNote: { borderTopWidth: 1, marginTop: 12, paddingTop: 18 },
   turn: { gap: 24 },
   question: {
     alignSelf: 'flex-end',
@@ -494,6 +510,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   composerArea: {
+    gap: 8,
     paddingTop: 12,
     paddingHorizontal: 16,
     paddingBottom: 8,
