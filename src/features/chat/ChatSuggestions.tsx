@@ -206,31 +206,34 @@ export function ChatSuggestions({
             touching.current = false;
           }}
         >
-          {selection.questions.map((question) => (
-            <Pressable
-              key={question}
-              accessibilityRole="button"
-              accessibilityLabel={question}
-              onFocus={() => {
-                focused.current = true;
-              }}
-              onBlur={() => {
-                focused.current = false;
-              }}
-              onPress={() => onSelect(question)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: palette.surface,
-                  borderColor: palette.border,
-                },
-              ]}
-            >
-              <Text style={[styles.label, { color: palette.text }]}>
-                {ALL_QUESTION_LABELS.get(question) ?? question}
-              </Text>
-            </Pressable>
-          ))}
+          {selection.questions.map((question) => {
+            const displayLabel = ALL_QUESTION_LABELS.get(question) ?? question;
+            return (
+              <Pressable
+                key={question}
+                accessibilityRole="button"
+                accessibilityLabel={displayLabel}
+                onFocus={() => {
+                  focused.current = true;
+                }}
+                onBlur={() => {
+                  focused.current = false;
+                }}
+                onPress={() => onSelect(displayLabel)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.label, { color: palette.text }]}>
+                  {displayLabel}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
         <View style={styles.chips}>
           <Pressable
