@@ -78,6 +78,10 @@ const mocks = {
   './protocol': require(join(root, 'features/chat/protocol.js')),
   './request': { MAX_QUESTION_LENGTH: 10000 },
   './useChat': { useChat: () => ({ turns, activeId: null, session: {} }) },
+  './ChatInputBar': { ChatInputBar: () => null },
+  './AiNoticeModal': { AiNoticeModal: () => null },
+  './TheologyQuestionsCloud': { TheologyQuestionsCloud: () => null },
+  './SourceCardsList': { SourceCardsList: () => null },
 };
 const filename = resolve('src/features/chat/ChatScreen.tsx');
 const screen = new Module(filename, module);

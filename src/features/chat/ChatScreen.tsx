@@ -8,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   useColorScheme,
   View,
 } from 'react-native';
@@ -18,15 +17,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
 import { AnswerMarkdown } from '@/features/answer';
 import { openExternalLink } from '@/lib/links/openExternalLink';
-import { AgeSelector, ChatSuggestions } from './ChatSuggestions';
-import { getAgeTier, type AgeTierId } from './content/ageTiers';
+import { type AgeTierId } from './content/ageTiers';
 import { findPreset } from './content/selection';
 import { PresetAnswer } from './PresetAnswer';
 import { GEMINI_NOTEBOOKS_DATA } from './notebooks';
 import { buildSourceLink, safeExternalUrl } from './protocol';
-import { MAX_QUESTION_LENGTH } from './request';
 import type { ChatTurn } from './session';
 import { useChat } from './useChat';
+import { ChatInputBar } from './ChatInputBar';
+import { AiNoticeModal } from './AiNoticeModal';
+import { TheologyQuestionsCloud } from './TheologyQuestionsCloud';
+import { SourceCardsList } from './SourceCardsList';
 
 type Palette = typeof colors.light | typeof colors.dark;
 
@@ -34,23 +35,59 @@ function Answer({
   turn,
   palette,
   onRetry,
+  onEdit,
+  onRegenerate,
+  canRegenerate,
+  isLast,
 }: {
   turn: ChatTurn;
   palette: Palette;
   onRetry: () => void;
+  onEdit?: (newQuestion: string) => void;
+  onRegenerate?: () => void;
+  canRegenerate?: boolean;
+  isLast?: boolean;
 }) {
+  const [copied, setCopied] = useState(false);
+
+  const copyAnswer = () => {
+    if (!turn.answer) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   return (
     <View style={styles.turn}>
-      <View
-        style={[
-          styles.question,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
-      >
-        <Text selectable style={[styles.body, { color: palette.text }]}>
-          {turn.question}
-        </Text>
+      {/* User Question Bubble */}
+      <View style={styles.questionWrapper}>
+        <View
+          style={[
+            styles.question,
+            {
+              backgroundColor: palette.cardBg,
+              borderColor: palette.cardBorder,
+            },
+          ]}
+        >
+          <Text selectable style={[styles.body, { color: palette.text }]}>
+            {turn.question}
+          </Text>
+        </View>
+        {onEdit && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="질문 수정 후 다시 보내기"
+            onPress={() => onEdit(turn.question)}
+            style={styles.editBtn}
+          >
+            <Text style={[styles.actionBtnText, { color: palette.secondary }]}>
+              ✎ 수정
+            </Text>
+          </Pressable>
+        )}
       </View>
+
+      {/* Model Answer Bubble */}
       <View style={styles.answer}>
         <View style={styles.answerHeading}>
           <Text style={[styles.answerName, { color: palette.secondary }]}>
@@ -64,6 +101,7 @@ function Answer({
             />
           )}
         </View>
+
         {turn.kind === 'preset' ? (
           <PresetAnswer content={turn.answer} palette={palette} />
         ) : turn.answer ? (
@@ -83,6 +121,8 @@ function Answer({
               : '아직 받은 답변이 없습니다.'}
           </Text>
         )}
+
+        {/* Notice for interrupted or cancelled */}
         {turn.notice && (
           <View style={[styles.notice, { borderColor: palette.border }]}>
             <Text
@@ -102,52 +142,13 @@ function Answer({
             </Pressable>
           </View>
         )}
+
+        {/* Source Cards List */}
         {turn.sources.length > 0 && (
-          <View style={styles.sources}>
-            <Text style={[styles.sectionLabel, { color: palette.secondary }]}>
-              참고한 자료
-            </Text>
-            {turn.sources.map((source, index) => (
-              <Pressable
-                key={`${source.url}-${index}`}
-                accessibilityRole="link"
-                accessibilityLabel={`출처 ${index + 1}. ${source.title}`}
-                onPress={() => openExternalLink(() => buildSourceLink(source))}
-                style={({ pressed }) => [
-                  styles.sourceCard,
-                  {
-                    backgroundColor: palette.surface,
-                    borderColor: palette.border,
-                    opacity: pressed ? 0.7 : 1,
-                  },
-                ]}
-              >
-                <Text style={[styles.sourceNumber, { color: palette.accent }]}>
-                  {index + 1}
-                </Text>
-                <View style={styles.sourceContent}>
-                  <Text style={[styles.sourceTitle, { color: palette.text }]}>
-                    {source.title || '출처 자료'}
-                  </Text>
-                  <Text style={[styles.meta, { color: palette.secondary }]}>
-                    {[
-                      source.source === 'YOUTUBE' ? 'YouTube' : source.source,
-                      source.category,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                </View>
-                <Text
-                  accessibilityElementsHidden
-                  style={[styles.external, { color: palette.secondary }]}
-                >
-                  ↗
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <SourceCardsList sources={turn.sources} palette={palette} />
         )}
+
+        {/* Gemini Notebook Link */}
         {turn.notebookIds
           .map((id) => GEMINI_NOTEBOOKS_DATA.find((item) => item.id === id))
           .filter((item) => !!item)
@@ -168,6 +169,46 @@ function Answer({
               </Text>
             </Pressable>
           ))}
+
+        {/* Action Row: Copy & Regenerate */}
+        {turn.status !== 'streaming' && turn.answer ? (
+          <View style={styles.actionRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="답변 복사"
+              onPress={copyAnswer}
+              style={[
+                styles.actionChip,
+                {
+                  backgroundColor: palette.chipBg,
+                  borderColor: palette.cardBorder,
+                },
+              ]}
+            >
+              <Text style={[styles.actionBtnText, { color: palette.text }]}>
+                {copied ? '✓ 복사됨' : '📋 복사'}
+              </Text>
+            </Pressable>
+            {canRegenerate && isLast && onRegenerate && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="답변 다시 생성"
+                onPress={onRegenerate}
+                style={[
+                  styles.actionChip,
+                  {
+                    backgroundColor: palette.chipBg,
+                    borderColor: palette.cardBorder,
+                  },
+                ]}
+              >
+                <Text style={[styles.actionBtnText, { color: palette.text }]}>
+                  ↻ 다시 생성
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -178,14 +219,12 @@ export function ChatScreen() {
   const { turns, activeId, session } = useChat();
   const [draft, setDraft] = useState('');
   const [age, setAge] = useState<AgeTierId>('general');
-  const [ageMenuOpen, setAgeMenuOpen] = useState(false);
-  const [inputFocused, setInputFocused] = useState(false);
+  const [isNoticeOpen, setIsNoticeOpen] = useState(false);
   const [awaitingConsent, setAwaitingConsent] = useState(false);
   const [consented, setConsented] = useState(false);
   const [showLatest, setShowLatest] = useState(false);
   const consentPending = useRef(false);
   const scroll = useRef<ScrollView>(null);
-  const input = useRef<TextInput>(null);
   const followBottom = useRef(true);
   const busy = activeId !== null;
 
@@ -236,6 +275,7 @@ export function ChatScreen() {
       },
     );
   };
+
   const newConversation = () => {
     if (!turns.length || consentPending.current) return;
     Alert.alert(
@@ -255,6 +295,7 @@ export function ChatScreen() {
       ],
     );
   };
+
   const onScroll = ({
     nativeEvent,
   }: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -266,6 +307,8 @@ export function ChatScreen() {
     setShowLatest(distance >= 100);
   };
 
+  const isEmpty = turns.length === 0;
+
   return (
     <SafeAreaView
       style={[styles.screen, { backgroundColor: palette.background }]}
@@ -274,38 +317,70 @@ export function ChatScreen() {
         style={styles.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
+        {/* Header */}
         <View style={[styles.header, { borderBottomColor: palette.border }]}>
-          <View>
+          <View style={styles.headerLeft}>
             <Text
-              style={[styles.brand, { color: palette.text }]}
+              style={[styles.brand, { color: palette.burgundy }]}
               accessibilityRole="header"
             >
-              오직 AI
+              OZic AI
             </Text>
             <Text style={[styles.meta, { color: palette.secondary }]}>
               한마음개혁교회
             </Text>
           </View>
-          <Pressable
-            onPress={newConversation}
-            disabled={!turns.length || awaitingConsent}
-            accessibilityRole="button"
-            accessibilityLabel="새 대화 시작"
-            accessibilityState={{ disabled: !turns.length || awaitingConsent }}
-            style={[
-              styles.newChat,
-              { borderColor: palette.border, opacity: turns.length ? 1 : 0.45 },
-            ]}
-          >
-            <Text style={[styles.linkText, { color: palette.text }]}>
-              ＋ 새 대화
-            </Text>
-          </Pressable>
+          <View style={styles.headerRight}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="AI 사용 시 주의사항 보기"
+              onPress={() => setIsNoticeOpen(true)}
+              style={[
+                styles.headerNoticeBtn,
+                {
+                  backgroundColor: palette.cardBg,
+                  borderColor: palette.burgundy,
+                },
+              ]}
+            >
+              <Text
+                style={[styles.headerNoticeText, { color: palette.burgundy }]}
+              >
+                ⚠️ 주의사항
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={newConversation}
+              disabled={!turns.length || awaitingConsent}
+              accessibilityRole="button"
+              accessibilityLabel="새 대화 시작"
+              accessibilityState={{
+                disabled: !turns.length || awaitingConsent,
+              }}
+              style={[
+                styles.newChat,
+                {
+                  borderColor: palette.border,
+                  backgroundColor: palette.cardBg,
+                  opacity: turns.length ? 1 : 0.45,
+                },
+              ]}
+            >
+              <Text style={[styles.linkText, { color: palette.text }]}>
+                ＋ 새 대화
+              </Text>
+            </Pressable>
+          </View>
         </View>
+
+        {/* Scrollable Chat / Welcome Area */}
         <ScrollView
           ref={scroll}
           style={styles.screen}
-          contentContainerStyle={styles.messages}
+          contentContainerStyle={[
+            styles.messages,
+            isEmpty && styles.welcomeContainer,
+          ]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           onScroll={onScroll}
@@ -315,42 +390,68 @@ export function ChatScreen() {
               scroll.current?.scrollToEnd({ animated: false });
           }}
         >
-          {turns.length === 0 ? (
+          {isEmpty ? (
             <View style={styles.welcome}>
-              <Text style={[styles.eyebrow, { color: palette.secondary }]}>
-                말씀과 신학을 함께 생각하는 시간
-              </Text>
-              <Text
-                style={[styles.title, { color: palette.text }]}
-                accessibilityRole="header"
-              >
-                무엇이{'\n'}궁금하신가요?
-              </Text>
-              <Text style={[styles.description, { color: palette.secondary }]}>
-                성경과 신앙에 대한 질문을{'\n'}아래 입력창에 적어 주세요.
-              </Text>
-              <ChatSuggestions
+              {/* Web Parity Brand Hero */}
+              <View style={styles.heroTextContainer}>
+                <View style={styles.heroBrandRow}>
+                  <Text
+                    style={[styles.heroBrandText, { color: palette.burgundy }]}
+                  >
+                    한마음개혁교회
+                  </Text>
+                  <Text
+                    style={[styles.heroSubBadge, { color: palette.secondary }]}
+                  >
+                    신원균 목사
+                  </Text>
+                </View>
+                <Text
+                  style={[styles.webTitle, { color: palette.accentDark }]}
+                  accessibilityRole="header"
+                >
+                  OZic AI에서 질문해보세요.
+                </Text>
+                <Text
+                  style={[styles.webDescription, { color: palette.secondary }]}
+                >
+                  신원균 목사님의 유튜브 설교 영상과 네이버 카페 자료를 바탕으로
+                  답변해주는 한마음개혁교회 AI 챗봇입니다.
+                </Text>
+              </View>
+
+              {/* Questions Cloud */}
+              <TheologyQuestionsCloud
                 key={age}
                 age={age}
                 palette={palette}
                 onSelect={send}
-                paused={ageMenuOpen || inputFocused || awaitingConsent}
+                paused={awaitingConsent}
               />
             </View>
           ) : (
-            turns.map((turn) => (
+            turns.map((turn, idx) => (
               <Answer
                 key={turn.id}
                 turn={turn}
                 palette={palette}
                 onRetry={() => {
                   setDraft(turn.question);
-                  input.current?.focus();
+                }}
+                onEdit={(newQuestion) => {
+                  setDraft(newQuestion);
+                }}
+                canRegenerate={!busy}
+                isLast={idx === turns.length - 1}
+                onRegenerate={() => {
+                  session.regenerate(turn.id, age);
                 }}
               />
             ))
           )}
         </ScrollView>
+
+        {/* Scroll to Latest Button */}
         {showLatest && turns.length > 0 && (
           <Pressable
             accessibilityRole="button"
@@ -362,7 +463,10 @@ export function ChatScreen() {
             }}
             style={[
               styles.latest,
-              { backgroundColor: palette.surface, borderColor: palette.border },
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.cardBorder,
+              },
             ]}
           >
             <Text style={[styles.linkText, { color: palette.text }]}>
@@ -370,66 +474,80 @@ export function ChatScreen() {
             </Text>
           </Pressable>
         )}
-        <View style={[styles.composerArea, { borderTopColor: palette.border }]}>
-          <AgeSelector
-            age={age}
+
+        {/* Bottom Composer Area */}
+        <View style={styles.composerWrapper}>
+          {/* Top Notice Button on Empty Landing */}
+          {isEmpty && (
+            <View style={styles.topNoticeRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="AI 사용 시 주의사항 보기"
+                onPress={() => setIsNoticeOpen(true)}
+                style={[
+                  styles.noticeButtonHero,
+                  {
+                    backgroundColor: palette.cardBg,
+                    borderColor: palette.burgundy,
+                  },
+                ]}
+              >
+                <Text
+                  style={[styles.noticeHeroText, { color: palette.burgundy }]}
+                >
+                  ⚠️ AI 사용 시 주의사항
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* ChatInputBar */}
+          <ChatInputBar
+            value={draft}
+            onChange={setDraft}
+            onSend={() => send()}
+            onStop={() => session.stop()}
+            isStreaming={busy}
+            selectedAge={age}
+            onSelectAge={setAge}
             palette={palette}
-            disabled={busy || awaitingConsent}
-            onChange={setAge}
-            onOpenChange={setAgeMenuOpen}
           />
-          <View
-            style={[
-              styles.composer,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
-            <TextInput
-              ref={input}
-              testID="question-input"
-              accessibilityLabel="질문 입력"
-              value={draft}
-              onChangeText={setDraft}
-              onFocus={() => setInputFocused(true)}
-              onBlur={() => setInputFocused(false)}
-              placeholder={
-                age === 'general'
-                  ? '궁금한 내용을 입력해 주세요'
-                  : `${getAgeTier(age).badge} 눈높이로 질문해 보세요`
-              }
-              placeholderTextColor={palette.secondary}
-              multiline
-              maxLength={MAX_QUESTION_LENGTH}
-              textAlignVertical="top"
-              style={[styles.input, { color: palette.text }]}
-            />
-            <Pressable
-              testID={busy ? 'stop-answer' : 'send-question'}
-              accessibilityRole="button"
-              accessibilityLabel={busy ? '답변 생성 중지' : '질문 전송'}
-              accessibilityState={{ disabled: !busy && !draft.trim() }}
-              disabled={!busy && !draft.trim()}
-              onPress={busy ? () => session.stop() : () => send()}
-              style={({ pressed }) => [
-                styles.send,
-                {
-                  backgroundColor: palette.text,
-                  opacity: pressed || (!busy && !draft.trim()) ? 0.4 : 1,
-                },
-              ]}
-            >
-              <Text style={[styles.sendText, { color: palette.background }]}>
-                {busy ? '중지' : '전송'}
-              </Text>
-            </Pressable>
+
+          {/* Bottom Disclaimers & Notice Button */}
+          <View style={styles.disclaimerRow}>
+            <Text style={[styles.disclaimerText, { color: palette.secondary }]}>
+              OZic AI는 교회 자료를 근거로 답변하지만 실수할 수 있습니다. 중요한
+              내용은 신원균 목사님과 상담해 주시기 바랍니다.
+            </Text>
+            {!isEmpty && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="AI 사용 시 주의사항"
+                onPress={() => setIsNoticeOpen(true)}
+                style={[
+                  styles.smallNoticeBtn,
+                  {
+                    backgroundColor: palette.cardBg,
+                    borderColor: palette.burgundy,
+                  },
+                ]}
+              >
+                <Text
+                  style={[styles.smallNoticeText, { color: palette.burgundy }]}
+                >
+                  ⚠️ 주의사항
+                </Text>
+              </Pressable>
+            )}
           </View>
-          <Text style={[styles.footer, { color: palette.secondary }]}>
-            {draft.length >= 8000
-              ? `${draft.length.toLocaleString()} / 10,000자 · `
-              : ''}
-            AI 답변은 참고용입니다. 중요한 내용은 출처와 확인해 주세요.
-          </Text>
         </View>
+
+        {/* AI Notice Modal */}
+        <AiNoticeModal
+          visible={isNoticeOpen}
+          onClose={() => setIsNoticeOpen(false)}
+          palette={palette}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -438,122 +556,189 @@ export function ChatScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: {
-    paddingHorizontal: 22,
-    paddingVertical: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 16,
   },
   brand: {
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -1,
-    marginBottom: 3,
+    fontSize: 20,
+    fontWeight: '900',
+    letterSpacing: -0.8,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+  },
+  headerNoticeBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  headerNoticeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   newChat: {
-    minHeight: 44,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 7,
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: 14,
     justifyContent: 'center',
   },
   messages: {
     flexGrow: 1,
-    padding: 22,
-    paddingBottom: 32,
+    padding: 16,
+    paddingBottom: 24,
     width: '100%',
     maxWidth: 760,
     alignSelf: 'center',
-    gap: 32,
+    gap: 24,
   },
-  welcome: { flex: 1, justifyContent: 'center', paddingVertical: 12, gap: 20 },
-  eyebrow: { fontSize: 13, letterSpacing: 0.3 },
-  title: {
-    fontSize: 36,
-    fontWeight: '700',
-    lineHeight: 48,
-    letterSpacing: -1.5,
+  welcomeContainer: {
+    justifyContent: 'center',
+    paddingVertical: 20,
   },
-  description: { fontSize: 17, lineHeight: 28 },
-  turn: { gap: 24 },
-  question: {
+  welcome: {
+    alignItems: 'center',
+    gap: 20,
+    paddingHorizontal: 8,
+  },
+  heroTextContainer: {
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    marginBottom: 8,
+  },
+  heroBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  heroBrandText: {
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  heroSubBadge: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  webTitle: {
+    fontSize: 24,
+    fontWeight: '900',
+    textAlign: 'center',
+    letterSpacing: -0.6,
+  },
+  webDescription: {
+    fontSize: 13.5,
+    lineHeight: 20,
+    textAlign: 'center',
+    fontWeight: '500',
+    maxWidth: 340,
+  },
+  questionWrapper: {
     alignSelf: 'flex-end',
-    maxWidth: '95%',
-    padding: 16,
+    maxWidth: '92%',
+    alignItems: 'flex-end',
+    gap: 4,
+  },
+  question: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderRadius: 18,
     borderWidth: 1,
   },
-  answer: { gap: 14 },
-  answerHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  answerName: { fontSize: 14, fontWeight: '700' },
-  body: { fontSize: 17, lineHeight: 28 },
+  editBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  turn: { gap: 16 },
+  answer: { gap: 10 },
+  answerHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  answerName: { fontSize: 13.5, fontWeight: '700' },
+  body: { fontSize: 15.5, lineHeight: 24 },
   notice: { borderLeftWidth: 3, paddingLeft: 12, gap: 8 },
-  meta: { fontSize: 12, lineHeight: 19 },
-  retry: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  linkText: { fontSize: 13, lineHeight: 20, fontWeight: '600' },
-  sources: { gap: 8, marginTop: 8 },
-  sectionLabel: { fontSize: 12, fontWeight: '700', marginBottom: 4 },
-  sourceCard: {
+  meta: { fontSize: 12, lineHeight: 18 },
+  retry: { minHeight: 40, justifyContent: 'center', alignSelf: 'flex-start' },
+  linkText: { fontSize: 13, lineHeight: 19, fontWeight: '600' },
+  actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
-    minHeight: 56,
+    gap: 8,
+    marginTop: 4,
   },
-  sourceNumber: { fontSize: 16, fontWeight: '700' },
-  sourceContent: { flex: 1, gap: 5 },
-  sourceTitle: { fontSize: 14, lineHeight: 21, fontWeight: '600' },
-  external: { fontSize: 22 },
-  notebook: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 6 },
+  actionChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  actionBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  notebook: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 4 },
   latest: {
     alignSelf: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderWidth: 1,
-    borderRadius: 24,
+    borderRadius: 20,
     marginBottom: 8,
   },
-  composerArea: {
-    gap: 8,
-    paddingTop: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  composer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    borderWidth: 1,
-    borderRadius: 22,
-    padding: 8,
+  composerWrapper: {
+    paddingHorizontal: 14,
+    paddingBottom: 10,
     gap: 8,
     width: '100%',
     maxWidth: 760,
     alignSelf: 'center',
   },
-  input: {
-    flex: 1,
-    fontSize: 16,
-    lineHeight: 24,
-    minHeight: 48,
-    maxHeight: 144,
-    paddingHorizontal: 10,
-    paddingVertical: 12,
-  },
-  send: {
-    minHeight: 48,
-    minWidth: 56,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    justifyContent: 'center',
+  topNoticeRow: {
     alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
   },
-  sendText: { fontSize: 14, fontWeight: '700' },
-  footer: { fontSize: 10, lineHeight: 16, textAlign: 'center', marginTop: 8 },
+  noticeButtonHero: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  noticeHeroText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  disclaimerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 4,
+  },
+  disclaimerText: {
+    fontSize: 10.5,
+    lineHeight: 14,
+    flex: 1,
+  },
+  smallNoticeBtn: {
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  smallNoticeText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+  },
 });

@@ -175,6 +175,54 @@ export class ChatSession {
       true,
     );
   }
+  regenerate(id: number, age: AgeTierId = 'general'): boolean {
+    if (this.active) return false;
+    const turnIndex = this.snapshot.turns.findIndex((t) => t.id === id);
+    if (turnIndex === -1) return false;
+    const targetTurn = this.snapshot.turns[turnIndex];
+    const question = targetTurn.question;
+
+    const priorTurns = this.snapshot.turns.slice(0, turnIndex);
+    const messages: OzicMessage[] = priorTurns
+      .filter((turn) => turn.status === 'completed' && turn.answer.trim())
+      .flatMap((turn): OzicMessage[] => [
+        { role: 'user', content: turn.question },
+        { role: 'model', content: turn.answer },
+      ]);
+    messages.push({ role: 'user', content: injectAgePrompt(question, age) });
+
+    const abort = new AbortController();
+    this.active = { id, abort };
+    this.update(id, {
+      answer: '',
+      sources: [],
+      notebookIds: [],
+      status: 'streaming',
+      notice: undefined,
+    });
+    void this.run(id, abort, messages);
+    return true;
+  }
+  editAndResend(
+    id: number,
+    newQuestion: string,
+    age: AgeTierId = 'general',
+  ): boolean {
+    if (this.active) return false;
+    const turnIndex = this.snapshot.turns.findIndex((t) => t.id === id);
+    if (turnIndex === -1) return false;
+
+    const trimmed = newQuestion.trim();
+    if (!trimmed || trimmed.length > MAX_QUESTION_LENGTH) return false;
+
+    // Truncate turns after this index
+    const priorTurns = this.snapshot.turns.slice(0, turnIndex);
+    this.publish({
+      activeId: null,
+      turns: priorTurns,
+    });
+    return this.send(trimmed, age);
+  }
   clear() {
     this.stop();
     this.sessionId = newSessionId();

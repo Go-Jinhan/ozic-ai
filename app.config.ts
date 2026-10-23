@@ -16,7 +16,7 @@ const config: ExpoConfig = {
   slug: 'ozic-ai',
   version: '0.1.0',
   scheme: 'ozic-ai',
-  platforms: ['ios', 'android'],
+  platforms: ['ios', 'android', 'web'],
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   icon: './assets/icon.png',

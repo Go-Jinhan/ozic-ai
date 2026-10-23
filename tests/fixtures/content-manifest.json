@@ -6,13 +6,13 @@
       "module": "ageTiers",
       "file": "lib/ozicAgeTiers.ts",
       "name": "AGE_TIERS",
-      "sha256": "9875c18182214b861122f22ad8a692fb03782b4bd68d1b45dbe575013e6b0c9e"
+      "sha256": "78280c42869397631b4c061ba0b9768e6dd72af090c88afe234b6b28a35c0d36"
     },
     {
       "module": "theologyQuestions",
       "file": "data/ozic/theologyQuestions.ts",
       "name": "AGE_THEOLOGY_QUESTIONS",
-      "sha256": "44d158084b70527751929ea26ea02b5da8be862d4d6b142ec48137a525fc8d91"
+      "sha256": "98c14702e93f6722c21d1e41689912e44dff9a411f638fd8d93bc85b45bc2eb7"
     },
     {
       "module": "presetAnswers",
