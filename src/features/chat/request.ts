@@ -9,6 +9,7 @@ const OMITTED_HISTORY_PREFIX = '[이전 답변 앞부분 생략]\n';
 export function prepareRequest(
   messages: OzicMessage[],
   sessionId: string,
+  image?: { data: string; mimeType: string },
 ): string {
   const prepared = messages.slice(-10).map((message) =>
     message.role === 'model' && message.content.length > MAX_CONTENT_LENGTH
@@ -22,7 +23,12 @@ export function prepareRequest(
         }
       : { ...message },
   );
-  const serialize = () => JSON.stringify({ messages: prepared, sessionId });
+  const serialize = () =>
+    JSON.stringify({
+      messages: prepared,
+      sessionId,
+      ...(image ? { image } : {}),
+    });
   const bytes = () => new TextEncoder().encode(serialize()).byteLength;
   while (prepared.length > 1 && bytes() > Math.floor(MAX_REQUEST_BYTES * 0.9))
     prepared.shift();

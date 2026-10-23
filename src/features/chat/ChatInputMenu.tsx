@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ThemePalette } from '@/theme/colors';
 import { AGE_TIERS, type AgeTierId } from './content/ageTiers';

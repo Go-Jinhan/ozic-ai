@@ -24,7 +24,7 @@ import { GEMINI_NOTEBOOKS_DATA } from './notebooks';
 import { buildSourceLink, safeExternalUrl } from './protocol';
 import type { ChatTurn } from './session';
 import { useChat } from './useChat';
-import { ChatInputBar } from './ChatInputBar';
+import { ChatInputBar, type AppAttachedImage } from './ChatInputBar';
 import { AiNoticeModal } from './AiNoticeModal';
 import { TheologyQuestionsCloud } from './TheologyQuestionsCloud';
 import { SourceCardsList } from './SourceCardsList';
@@ -505,7 +505,7 @@ export function ChatScreen() {
           <ChatInputBar
             value={draft}
             onChange={setDraft}
-            onSend={(img) => handleSend(undefined, img)}
+            onSend={(img) => send(undefined, img)}
             onStop={() => session.stop()}
             isStreaming={busy}
             selectedAge={age}
