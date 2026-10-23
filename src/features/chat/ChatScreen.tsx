@@ -505,7 +505,7 @@ export function ChatScreen() {
           <ChatInputBar
             value={draft}
             onChange={setDraft}
-            onSend={() => send()}
+            onSend={(img) => handleSend(undefined, img)}
             onStop={() => session.stop()}
             isStreaming={busy}
             selectedAge={age}
