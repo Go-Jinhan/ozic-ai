@@ -1,9 +1,16 @@
 /** Wire contract from hmchurch frontend/src/lib/ozicApi.ts (2026-10-15).
  * Runtime validation lives in protocol.ts; transport lives in stream.ts.
  */
+export interface OzicAttachedImage {
+  data: string; // base64 encoded
+  mimeType: string;
+  uri?: string;
+}
+
 export interface OzicMessage {
-  role: 'user' | 'model';
+  role: OzicRole;
   content: string;
+  image?: OzicAttachedImage;
 }
 
 export interface OzicChatRequest {
