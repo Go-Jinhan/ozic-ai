@@ -62,7 +62,7 @@ export class ChatSession {
     age: AgeTierId = 'general',
     image?: OzicAttachedImage | null,
   ): boolean {
-    const question = rawQuestion.trim() || (image ? '(사진 질문)' : '');
+    const question = rawQuestion.trim() || (image ? '이 사진 속 내용을 분석하고 설명해 주세요.' : '');
     if (this.active || !question || question.length > MAX_QUESTION_LENGTH)
       return false;
     if (!image) {
@@ -204,10 +204,18 @@ export class ChatSession {
     const messages: OzicMessage[] = priorTurns
       .filter((turn) => turn.status === 'completed' && turn.answer.trim())
       .flatMap((turn): OzicMessage[] => [
-        { role: 'user', content: turn.question },
+        {
+          role: 'user',
+          content: turn.question || (turn.image ? '[사진 첨부 질문]' : ''),
+        },
         { role: 'model', content: turn.answer },
       ]);
-    messages.push({ role: 'user', content: injectAgePrompt(question, age) });
+    const currentPrompt = question
+      ? injectAgePrompt(question, age)
+      : targetTurn.image
+        ? '이 사진 속 내용을 분석하고 설명해 주세요.'
+        : '';
+    messages.push({ role: 'user', content: currentPrompt });
 
     const abort = new AbortController();
     this.active = { id, abort };
