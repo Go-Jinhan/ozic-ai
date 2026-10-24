@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -60,19 +61,43 @@ function Answer({
     <View style={styles.turn}>
       {/* User Question Bubble */}
       <View style={styles.questionWrapper}>
-        <View
-          style={[
-            styles.question,
-            {
-              backgroundColor: palette.cardBg,
-              borderColor: palette.cardBorder,
-            },
-          ]}
-        >
-          <Text selectable style={[styles.body, { color: palette.text }]}>
-            {turn.question}
-          </Text>
-        </View>
+        {turn.image && (
+          <View
+            style={[
+              styles.questionImageWrap,
+              {
+                borderColor: palette.cardBorder,
+                backgroundColor: palette.cardBg,
+              },
+            ]}
+          >
+            <Image
+              source={{
+                uri:
+                  turn.image.uri ||
+                  `data:${turn.image.mimeType};base64,${turn.image.data}`,
+              }}
+              style={styles.questionImage}
+              resizeMode="contain"
+              accessibilityLabel="질문 첨부 사진"
+            />
+          </View>
+        )}
+        {Boolean(turn.question?.trim()) && (
+          <View
+            style={[
+              styles.question,
+              {
+                backgroundColor: palette.cardBg,
+                borderColor: palette.cardBorder,
+              },
+            ]}
+          >
+            <Text selectable style={[styles.body, { color: palette.text }]}>
+              {turn.question}
+            </Text>
+          </View>
+        )}
         {onEdit && (
           <Pressable
             accessibilityRole="button"
@@ -678,7 +703,17 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     maxWidth: '92%',
     alignItems: 'flex-end',
-    gap: 4,
+    gap: 6,
+  },
+  questionImageWrap: {
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
+    maxWidth: 260,
+  },
+  questionImage: {
+    width: 240,
+    height: 180,
   },
   question: {
     paddingHorizontal: 16,
