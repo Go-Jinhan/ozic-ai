@@ -3,13 +3,19 @@ import { injectAgePrompt, type AgeTierId } from './content/ageTiers';
 import { findPreset } from './content/selection';
 import { MAX_QUESTION_LENGTH } from './request';
 import type { ChatTransport } from './stream';
-import type { OzicMessage, OzicSource, OzicStreamEvent } from './types';
+import type {
+  OzicAttachedImage,
+  OzicMessage,
+  OzicSource,
+  OzicStreamEvent,
+} from './types';
 
 export type AnswerStatus =
   'streaming' | 'completed' | 'cancelled' | 'interrupted' | 'error';
 export interface ChatTurn {
   id: number;
   question: string;
+  image?: OzicAttachedImage;
   answer: string;
   sources: OzicSource[];
   notebookIds: string[];
@@ -51,28 +57,34 @@ export class ChatSession {
       ),
     });
   }
-  send(rawQuestion: string, age: AgeTierId = 'general'): boolean {
-    const question = rawQuestion.trim();
+  send(
+    rawQuestion: string,
+    age: AgeTierId = 'general',
+    image?: OzicAttachedImage | null,
+  ): boolean {
+    const question = rawQuestion.trim() || (image ? '(사진 질문)' : '');
     if (this.active || !question || question.length > MAX_QUESTION_LENGTH)
       return false;
-    const preset = findPreset(question, age);
-    if (preset) {
-      this.publish({
-        activeId: null,
-        turns: [
-          ...this.snapshot.turns,
-          {
-            id: ++this.sequence,
-            question,
-            answer: preset.content,
-            sources: [],
-            notebookIds: [],
-            status: 'completed',
-            kind: 'preset',
-          },
-        ],
-      });
-      return true;
+    if (!image) {
+      const preset = findPreset(question, age);
+      if (preset) {
+        this.publish({
+          activeId: null,
+          turns: [
+            ...this.snapshot.turns,
+            {
+              id: ++this.sequence,
+              question,
+              answer: preset.content,
+              sources: [],
+              notebookIds: [],
+              status: 'completed',
+              kind: 'preset',
+            },
+          ],
+        });
+        return true;
+      }
     }
     const messages: OzicMessage[] = this.snapshot.turns
       .filter((turn) => turn.status === 'completed' && turn.answer.trim())
@@ -91,6 +103,7 @@ export class ChatSession {
         {
           id,
           question,
+          image: image ?? undefined,
           answer: '',
           sources: [],
           notebookIds: [],
@@ -98,19 +111,24 @@ export class ChatSession {
         },
       ],
     });
-    void this.run(id, abort, messages);
+    const imagePayload = image
+      ? { data: image.data, mimeType: image.mimeType }
+      : undefined;
+    void this.run(id, abort, messages, imagePayload);
     return true;
   }
   private async run(
     id: number,
     abort: AbortController,
     messages: OzicMessage[],
+    image?: { data: string; mimeType: string },
   ) {
     try {
       await this.transport({
         messages,
         sessionId: this.sessionId,
         signal: abort.signal,
+        image,
         onEvent: (event) => {
           if (this.active?.id !== id || abort.signal.aborted) return;
           this.receive(id, event);
@@ -200,7 +218,10 @@ export class ChatSession {
       status: 'streaming',
       notice: undefined,
     });
-    void this.run(id, abort, messages);
+    const imagePayload = targetTurn.image
+      ? { data: targetTurn.image.data, mimeType: targetTurn.image.mimeType }
+      : undefined;
+    void this.run(id, abort, messages, imagePayload);
     return true;
   }
   editAndResend(

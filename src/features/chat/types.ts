@@ -7,6 +7,8 @@ export interface OzicAttachedImage {
   uri?: string;
 }
 
+export type OzicRole = 'user' | 'model';
+
 export interface OzicMessage {
   role: OzicRole;
   content: string;

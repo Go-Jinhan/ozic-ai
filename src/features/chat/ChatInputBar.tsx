@@ -11,40 +11,52 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 import type { ThemePalette } from '@/theme/colors';
-import { AGE_TIERS, type AgeTierId } from './content/ageTiers';
+import { getAgeTier, type AgeTierId } from './content/ageTiers';
 import { ChatInputMenu } from './ChatInputMenu';
+import { MAX_QUESTION_LENGTH } from './request';
 import type { OzicAttachedImage } from './types';
 
+export type AppAttachedImage = OzicAttachedImage;
+
 interface ChatInputBarProps {
-  inputText: string;
-  onChangeText: (text: string) => void;
+  value: string;
+  onChange: (value: string) => void;
   onSend: (image?: OzicAttachedImage | null) => void;
-  onStop: () => void;
-  isGenerating: boolean;
-  placeholder?: string;
-  selectedAge?: AgeTierId;
-  onSelectAge?: (tierId: AgeTierId) => void;
+  onStop?: () => void;
+  isStreaming: boolean;
+  selectedAge: AgeTierId;
+  onSelectAge: (age: AgeTierId) => void;
   palette: ThemePalette;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
+const AGE_PLACEHOLDERS: Record<string, string> = {
+  child: '어린이 눈높이로 쉬운 질문을 입력하세요...',
+  youth: '청소년 눈높이로 질문을 입력하세요...',
+  seeker: '기독교 신앙에 대해 궁금한 점을 편하게 물어보세요...',
+  deep: '신학적, 교리적으로 깊이 있는 질문을 입력하세요...',
+};
+
 export function ChatInputBar({
-  inputText,
-  onChangeText,
+  value,
+  onChange,
   onSend,
   onStop,
-  isGenerating,
-  placeholder = '질문을 입력하세요... (Enter로 전송)',
-  selectedAge = 'general',
+  isStreaming,
+  selectedAge,
   onSelectAge,
   palette,
+  onFocus,
+  onBlur,
 }: ChatInputBarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [attachedImage, setAttachedImage] = useState<OzicAttachedImage | null>(null);
+  const [attachedImage, setAttachedImage] = useState<OzicAttachedImage | null>(
+    null,
+  );
   const inputRef = useRef<TextInput>(null);
+  const tier = getAgeTier(selectedAge);
 
-  const selectedTier = AGE_TIERS.find((t) => t.id === selectedAge);
-
-  // 갤러리 이미지 선택 처리
   const handlePickImage = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -69,8 +81,8 @@ export function ChatInputBar({
     }
   };
 
-  // 클립보드 이미지 확인 및 붙여넣기 시도
   const handleCheckClipboardImage = async () => {
+    onFocus?.();
     try {
       const hasImage = await Clipboard.hasImageAsync();
       if (hasImage) {
@@ -89,17 +101,22 @@ export function ChatInputBar({
   };
 
   const handleSend = () => {
-    if (isGenerating) return;
-    if (!inputText.trim() && !attachedImage) return;
+    if (isStreaming) return;
+    if (!value.trim() && !attachedImage) return;
     const imgToSend = attachedImage;
     setAttachedImage(null);
     onSend(imgToSend);
   };
 
-  const canSend = Boolean(inputText.trim() || attachedImage);
+  const canSend =
+    (value.trim().length > 0 || Boolean(attachedImage)) && !isStreaming;
+
+  const defaultPlaceholder =
+    AGE_PLACEHOLDERS[selectedAge] ??
+    '신앙, 성경, 설교에 대해 무엇이든 물어보세요...';
 
   return (
-    <View style={styles.outerContainer}>
+    <View style={styles.container}>
       {/* 첨부된 사진 미리보기 바 */}
       {attachedImage && (
         <View style={styles.previewContainer}>
@@ -107,7 +124,7 @@ export function ChatInputBar({
             style={[
               styles.previewCard,
               {
-                backgroundColor: palette.cardBackground,
+                backgroundColor: palette.cardBg,
                 borderColor: palette.cardBorder,
               },
             ]}
@@ -124,7 +141,9 @@ export function ChatInputBar({
               <Text style={[styles.previewTitle, { color: palette.text }]}>
                 📷 사진 첨부됨
               </Text>
-              <Text style={[styles.previewSubtext, { color: palette.subtext }]}>
+              <Text
+                style={[styles.previewSubtext, { color: palette.secondary }]}
+              >
                 텍스트 질문과 함께 전송됩니다
               </Text>
             </View>
@@ -141,119 +160,123 @@ export function ChatInputBar({
 
       <View
         style={[
-          styles.container,
+          styles.inputContainer,
           {
-            backgroundColor: palette.cardBackground,
+            backgroundColor: palette.cardBg,
             borderColor: palette.cardBorder,
           },
         ]}
       >
-        {/* 좌측 ＋ 버튼 (메뉴 열기) */}
+        {/* Left (+) Button for Age / Options */}
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="도구 및 옵션 메뉴 열기"
+          disabled={isStreaming}
           onPress={() => setIsMenuOpen(true)}
           style={({ pressed }) => [
-            styles.iconButton,
-            pressed && { opacity: 0.6 },
+            styles.plusBtn,
+            {
+              backgroundColor: pressed ? palette.chipBg : 'transparent',
+              opacity: isStreaming ? 0.4 : 1,
+            },
           ]}
-          accessibilityLabel="메뉴 열기"
         >
           <Text style={[styles.plusIcon, { color: palette.text }]}>＋</Text>
         </Pressable>
 
-        {/* 선택된 연령대 칩 */}
-        {selectedTier && selectedAge !== 'general' && onSelectAge && (
+        {/* Selected Age Chip (removable on click) */}
+        {selectedAge !== 'general' && (
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`현재 ${tier.label} 모드, 클릭 시 기본 모드로 변경`}
             onPress={() => onSelectAge('general')}
             style={[
-              styles.ageChip,
+              styles.selectedChip,
               {
-                backgroundColor: palette.accentBackground,
-                borderColor: palette.primary,
+                backgroundColor: palette.chipBg,
+                borderColor: palette.cardBorder,
               },
             ]}
-            accessibilityLabel={`현재 ${selectedTier.label}. 기본 모드로 해제`}
           >
-            <Text style={styles.ageChipEmoji}>{selectedTier.emoji}</Text>
-            <Text style={[styles.ageChipText, { color: palette.primary }]}>
-              {selectedTier.badge}
+            <Text style={[styles.chipText, { color: palette.text }]}>
+              {tier.emoji} {tier.badge}
             </Text>
-            <Text style={[styles.ageChipClose, { color: palette.primary }]}>✕</Text>
+            <Text style={[styles.chipRemove, { color: palette.secondary }]}>
+              ✕
+            </Text>
           </Pressable>
         )}
 
-        {/* 텍스트 입력 필드 */}
+        {/* Text Input */}
         <TextInput
           ref={inputRef}
-          style={[styles.input, { color: palette.text }]}
+          value={value}
+          onChangeText={onChange}
           placeholder={
             attachedImage
               ? '사진과 함께 전송할 질문을 입력하세요...'
-              : placeholder
+              : defaultPlaceholder
           }
-          placeholderTextColor={palette.subtext}
-          value={inputText}
-          onChangeText={onChangeText}
-          onFocus={handleCheckClipboardImage}
+          placeholderTextColor={palette.secondary}
           multiline
-          maxLength={1000}
-          returnKeyType={Platform.OS === 'ios' ? 'default' : 'send'}
-          onSubmitEditing={() => {
-            if (Platform.OS !== 'web') {
-              handleSend();
-            }
-          }}
+          maxLength={MAX_QUESTION_LENGTH}
+          onFocus={handleCheckClipboardImage}
+          onBlur={onBlur}
+          style={[styles.textInput, { color: palette.text }]}
         />
 
-        {/* 중단 또는 전송 버튼 */}
-        {isGenerating ? (
+        {/* Right Action: Send or Stop */}
+        {isStreaming ? (
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="답변 생성 중지"
             onPress={onStop}
-            style={({ pressed }) => [
-              styles.sendButton,
-              { backgroundColor: palette.primary },
-              pressed && { opacity: 0.8 },
-            ]}
-            accessibilityLabel="생성 중단"
+            style={[styles.actionBtn, { backgroundColor: palette.accent }]}
           >
             <Text style={styles.stopIcon}>■</Text>
           </Pressable>
         ) : (
           <Pressable
-            onPress={handleSend}
-            disabled={!canSend}
-            style={({ pressed }) => [
-              styles.sendButton,
-              {
-                backgroundColor: canSend ? palette.primary : palette.disabled,
-              },
-              pressed && canSend && { opacity: 0.8 },
-            ]}
+            accessibilityRole="button"
             accessibilityLabel="질문 전송"
+            disabled={!canSend}
+            onPress={handleSend}
+            style={[
+              styles.actionBtn,
+              {
+                backgroundColor: canSend ? palette.accent : palette.chipBg,
+                opacity: canSend ? 1 : 0.45,
+              },
+            ]}
           >
-            <Text style={styles.sendIcon}>↑</Text>
+            <Text
+              style={[
+                styles.sendIcon,
+                { color: canSend ? '#FCFAF7' : palette.secondary },
+              ]}
+            >
+              ↑
+            </Text>
           </Pressable>
         )}
-
-        {/* 계층형 팝업 메뉴 */}
-        {onSelectAge && (
-          <ChatInputMenu
-            isOpen={isMenuOpen}
-            onClose={() => setIsMenuOpen(false)}
-            selectedAge={selectedAge}
-            onSelectAge={onSelectAge}
-            onAttachImage={handlePickImage}
-            palette={palette}
-          />
-        )}
       </View>
+
+      {/* Option Menu Modal */}
+      <ChatInputMenu
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        selectedAge={selectedAge}
+        onSelectAge={onSelectAge}
+        onAttachImage={handlePickImage}
+        palette={palette}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  outerContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+  container: {
+    width: '100%',
   },
   previewContainer: {
     marginBottom: 8,
@@ -297,68 +320,76 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: 'bold',
   },
-  container: {
+  inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1.5,
     borderRadius: 24,
+    borderWidth: 1.5,
     paddingHorizontal: 8,
     paddingVertical: 6,
+    minHeight: 52,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 3,
   },
-  iconButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  plusBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: 4,
   },
   plusIcon: {
     fontSize: 20,
-    fontWeight: '300',
+    fontWeight: '600',
+    lineHeight: 22,
   },
-  ageChip: {
+  selectedChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
     borderRadius: 14,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    borderWidth: 1,
     marginRight: 6,
   },
-  ageChipEmoji: {
-    fontSize: 13,
-  },
-  ageChipText: {
-    fontSize: 11,
+  chipText: {
+    fontSize: 12.5,
     fontWeight: '700',
   },
-  ageChipClose: {
-    fontSize: 10,
+  chipRemove: {
+    fontSize: 11,
     fontWeight: 'bold',
     marginLeft: 2,
   },
-  input: {
+  textInput: {
     flex: 1,
-    fontSize: 14,
-    maxHeight: 100,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
+    fontSize: 15,
+    maxHeight: 120,
+    minHeight: 38,
+    paddingTop: Platform.OS === 'ios' ? 8 : 6,
+    paddingBottom: Platform.OS === 'ios' ? 8 : 6,
+    paddingHorizontal: 6,
+    lineHeight: 20,
   },
-  sendButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  actionBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
+    marginLeft: 4,
   },
   sendIcon: {
-    color: '#FFFFFF',
     fontSize: 18,
     fontWeight: 'bold',
   },
   stopIcon: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 13,
+    color: '#FCFAF7',
   },
 });

@@ -228,20 +228,36 @@ export function ChatScreen() {
   const followBottom = useRef(true);
   const busy = activeId !== null;
 
-  const send = (selectedQuestion?: string) => {
+  const send = (
+    selectedQuestion?: string,
+    attachedImage?: AppAttachedImage | null,
+  ) => {
     const question = selectedQuestion ?? draft;
-    if (!question.trim() || busy || consentPending.current) return;
+    if ((!question.trim() && !attachedImage) || busy || consentPending.current)
+      return;
     const submit = () => {
-      if (session.send(question, age)) {
+      if (session.send(question, age, attachedImage)) {
         setDraft('');
         followBottom.current = true;
         setShowLatest(false);
       }
     };
-    if (consented || findPreset(question, age)) {
+    if (consented || (!attachedImage && findPreset(question, age))) {
       submit();
       return;
     }
+
+    if (Platform.OS === 'web') {
+      const ok = window.confirm(
+        '질문 전송 안내\n\n질문과 대화 내용은 답변 생성을 위해 교회 서버와 외부 AI 서비스에 전달됩니다. 서버 설정에 따라 운영 로그로 보관될 수 있습니다. 개인정보는 입력하지 말아 주세요.',
+      );
+      if (ok) {
+        setConsented(true);
+        submit();
+      }
+      return;
+    }
+
     consentPending.current = true;
     setAwaitingConsent(true);
     Alert.alert(
@@ -278,6 +294,18 @@ export function ChatScreen() {
 
   const newConversation = () => {
     if (!turns.length || consentPending.current) return;
+    if (Platform.OS === 'web') {
+      const ok = window.confirm(
+        '새 대화를 시작할까요?\n\n현재 대화는 이 앱을 사용하는 동안만 보관되며, 새 대화를 시작하면 지워집니다.',
+      );
+      if (ok) {
+        session.clear();
+        setDraft('');
+        followBottom.current = true;
+        setShowLatest(false);
+      }
+      return;
+    }
     Alert.alert(
       '새 대화를 시작할까요?',
       '현재 대화는 이 앱을 사용하는 동안만 보관되며, 새 대화를 시작하면 지워집니다.',

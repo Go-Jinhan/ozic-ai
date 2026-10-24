@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ThemePalette } from '@/theme/colors';
 import { AGE_TIERS, type AgeTierId } from './content/ageTiers';
@@ -24,11 +24,10 @@ export function ChatInputMenu({
   // 2단계: 'age' (어린이 / 청소년 / 일반)
   const [menuView, setMenuView] = useState<'main' | 'age'>('main');
 
-  useEffect(() => {
-    if (!isOpen) {
-      setMenuView('main');
-    }
-  }, [isOpen]);
+  const handleClose = () => {
+    setMenuView('main');
+    onClose();
+  };
 
   const currentTier = AGE_TIERS.find((t) => t.id === selectedAge);
 
@@ -37,32 +36,37 @@ export function ChatInputMenu({
       visible={isOpen}
       transparent
       animationType="fade"
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
-      <Pressable
-        style={[styles.backdrop, { backgroundColor: palette.overlayBackground }]}
-        onPress={onClose}
-      >
+      <Pressable style={styles.backdrop} onPress={handleClose}>
         <Pressable
           style={[
             styles.sheet,
             {
-              backgroundColor: palette.cardBackground,
+              backgroundColor: palette.surface,
               borderColor: palette.cardBorder,
             },
           ]}
           onPress={(e) => e.stopPropagation()}
         >
           {/* 드래그 핸들 바 */}
-          <View style={[styles.handleBar, { backgroundColor: palette.subtext }]} />
+          <View
+            style={[styles.handleBar, { backgroundColor: palette.secondary }]}
+          />
 
           {menuView === 'main' ? (
             /* 1단계: 메인 메뉴 (사진 첨부 / 답변 눈높이 설정) */
             <View>
               <View style={styles.header}>
-                <Text style={[styles.headerTitle, { color: palette.text }]}>메뉴 선택</Text>
-                <Pressable onPress={onClose} hitSlop={8}>
-                  <Text style={[styles.closeText, { color: palette.subtext }]}>✕</Text>
+                <Text style={[styles.headerTitle, { color: palette.text }]}>
+                  메뉴 선택
+                </Text>
+                <Pressable onPress={handleClose} hitSlop={8}>
+                  <Text
+                    style={[styles.closeText, { color: palette.secondary }]}
+                  >
+                    ✕
+                  </Text>
                 </Pressable>
               </View>
 
@@ -75,20 +79,29 @@ export function ChatInputMenu({
                     pressed && { opacity: 0.7 },
                   ]}
                   onPress={() => {
-                    onClose();
+                    handleClose();
                     onAttachImage();
                   }}
                 >
                   <View style={styles.actionLeft}>
                     <Text style={styles.actionEmoji}>📷</Text>
                     <View>
-                      <Text style={[styles.tierLabel, { color: palette.text }]}>사진 첨부</Text>
-                      <Text style={[styles.tierSubLabel, { color: palette.subtext }]}>
+                      <Text style={[styles.tierLabel, { color: palette.text }]}>
+                        사진 첨부
+                      </Text>
+                      <Text
+                        style={[
+                          styles.tierSubLabel,
+                          { color: palette.secondary },
+                        ]}
+                      >
                         갤러리에서 사진 선택 (글자 인식 및 질문 연계)
                       </Text>
                     </View>
                   </View>
-                  <Text style={[styles.chevron, { color: palette.subtext }]}>›</Text>
+                  <Text style={[styles.chevron, { color: palette.secondary }]}>
+                    ›
+                  </Text>
                 </Pressable>
 
                 {/* 2) 답변 눈높이 설정 */}
@@ -101,15 +114,26 @@ export function ChatInputMenu({
                   onPress={() => setMenuView('age')}
                 >
                   <View style={styles.actionLeft}>
-                    <Text style={styles.actionEmoji}>{currentTier?.emoji ?? '👤'}</Text>
+                    <Text style={styles.actionEmoji}>
+                      {currentTier?.emoji ?? '👤'}
+                    </Text>
                     <View>
-                      <Text style={[styles.tierLabel, { color: palette.text }]}>답변 눈높이 설정</Text>
-                      <Text style={[styles.tierSubLabel, { color: palette.subtext }]}>
+                      <Text style={[styles.tierLabel, { color: palette.text }]}>
+                        답변 눈높이 설정
+                      </Text>
+                      <Text
+                        style={[
+                          styles.tierSubLabel,
+                          { color: palette.secondary },
+                        ]}
+                      >
                         현재: {currentTier?.label ?? '일반'}
                       </Text>
                     </View>
                   </View>
-                  <Text style={[styles.chevron, { color: palette.subtext }]}>›</Text>
+                  <Text style={[styles.chevron, { color: palette.secondary }]}>
+                    ›
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -122,13 +146,19 @@ export function ChatInputMenu({
                   hitSlop={8}
                   style={styles.backButton}
                 >
-                  <Text style={[styles.backText, { color: palette.primary }]}>‹ 이전으로</Text>
+                  <Text style={[styles.backText, { color: palette.accent }]}>
+                    ‹ 이전으로
+                  </Text>
                 </Pressable>
                 <Text style={[styles.headerTitle, { color: palette.text }]}>
                   답변 눈높이 선택
                 </Text>
-                <Pressable onPress={onClose} hitSlop={8}>
-                  <Text style={[styles.closeText, { color: palette.subtext }]}>✕</Text>
+                <Pressable onPress={handleClose} hitSlop={8}>
+                  <Text
+                    style={[styles.closeText, { color: palette.secondary }]}
+                  >
+                    ✕
+                  </Text>
                 </Pressable>
               </View>
 
@@ -141,16 +171,18 @@ export function ChatInputMenu({
                       style={({ pressed }) => [
                         styles.tierCard,
                         {
-                          borderColor: isSelected ? palette.primary : palette.cardBorder,
+                          borderColor: isSelected
+                            ? palette.accent
+                            : palette.cardBorder,
                           backgroundColor: isSelected
-                            ? palette.accentBackground
+                            ? palette.chipBg
                             : 'transparent',
                         },
                         pressed && { opacity: 0.7 },
                       ]}
                       onPress={() => {
                         onSelectAge(tier.id);
-                        onClose();
+                        handleClose();
                       }}
                     >
                       <View style={styles.tierLeft}>
@@ -159,18 +191,31 @@ export function ChatInputMenu({
                           <Text
                             style={[
                               styles.tierLabel,
-                              { color: isSelected ? palette.primary : palette.text },
+                              {
+                                color: isSelected
+                                  ? palette.accent
+                                  : palette.text,
+                              },
                             ]}
                           >
                             {tier.label}
                           </Text>
-                          <Text style={[styles.tierSubLabel, { color: palette.subtext }]}>
+                          <Text
+                            style={[
+                              styles.tierSubLabel,
+                              { color: palette.secondary },
+                            ]}
+                          >
                             {tier.subLabel}
                           </Text>
                         </View>
                       </View>
                       {isSelected && (
-                        <Text style={[styles.checkMark, { color: palette.primary }]}>✓</Text>
+                        <Text
+                          style={[styles.checkMark, { color: palette.accent }]}
+                        >
+                          ✓
+                        </Text>
                       )}
                     </Pressable>
                   );
@@ -187,6 +232,7 @@ export function ChatInputMenu({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'flex-end',
   },
   sheet: {

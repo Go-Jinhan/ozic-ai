@@ -85,7 +85,7 @@ export function TheologyQuestionsCloud({
               key={question}
               accessibilityRole="button"
               accessibilityLabel={displayLabel}
-              onPress={() => onSelect(displayLabel)}
+              onPress={() => onSelect(question)}
               style={({ pressed }) => [
                 styles.chipButton,
                 {

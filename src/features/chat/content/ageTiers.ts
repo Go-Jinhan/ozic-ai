@@ -26,7 +26,8 @@ export const AGE_TIERS: AgeTier[] = [
     subLabel: '10세 미만',
     badge: '어린이',
     emoji: '🐣',
-    description: '신원균 목사님 강해 바탕의 명쾌한 핵심 설명과 따뜻한 눈높이 나눔',
+    description:
+      '신원균 목사님 강해 바탕의 명쾌한 핵심 설명과 따뜻한 눈높이 나눔',
     promptInstruction: `[답변 대상: 10세 미만 어린이 (1대1 다정한 해요체)]
 
 [필수 신학 원칙 — 신원균 목사님 설교·소요리문답 기준]:
@@ -42,7 +43,8 @@ export const AGE_TIERS: AgeTier[] = [
     subLabel: '10대 (10~19세)',
     badge: '청소년',
     emoji: '🎒',
-    description: '성경적 인과관계와 명쾌한 원리, 청소년 삶과 고민에 맞닿은 해설',
+    description:
+      '성경적 인과관계와 명쾌한 원리, 청소년 삶과 고민에 맞닿은 해설',
     promptInstruction: `[답변 대상: 10대 청소년 (1대1 진지하고 명쾌한 설명)]
 
 [필수 신학 원칙 — 성경 및 신원균 목사님 표준문서 강해 기준]:
