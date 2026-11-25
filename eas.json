@@ -12,7 +12,16 @@
     },
     "production": {
       "autoIncrement": true,
-      "env": { "OZIC_APP_VARIANT": "production" }
+      "env": {
+        "OZIC_APP_VARIANT": "production",
+        "OZIC_IOS_BUNDLE_IDENTIFIER": "kr.or.reformedchurch.ozicai",
+        "OZIC_ANDROID_PACKAGE": "kr.or.reformedchurch.ozicai"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {}
     }
   }
 }

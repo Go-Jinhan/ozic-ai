@@ -1,8 +1,11 @@
 import type { ExpoConfig } from 'expo/config';
 
 const isProduction = process.env.OZIC_APP_VARIANT === 'production';
-const bundleIdentifier = process.env.OZIC_IOS_BUNDLE_IDENTIFIER?.trim();
-const androidPackage = process.env.OZIC_ANDROID_PACKAGE?.trim();
+const DEFAULT_APP_ID = 'kr.or.reformedchurch.ozicai';
+const bundleIdentifier =
+  process.env.OZIC_IOS_BUNDLE_IDENTIFIER?.trim() || DEFAULT_APP_ID;
+const androidPackage =
+  process.env.OZIC_ANDROID_PACKAGE?.trim() || DEFAULT_APP_ID;
 const projectId = process.env.OZIC_EAS_PROJECT_ID?.trim();
 
 if (isProduction && (!bundleIdentifier || !androidPackage || !projectId)) {
@@ -22,13 +25,44 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   ios: {
     supportsTablet: false,
-    bundleIdentifier: bundleIdentifier || 'com.example.ozicai.dev',
+    bundleIdentifier,
+    buildNumber: '1',
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+      NSPhotoLibraryUsageDescription:
+        '질문에 첨부할 사진을 선택하기 위해 사진 보관함에 접근합니다.',
+    },
   },
   android: {
-    package: androidPackage || 'com.example.ozicai.dev',
+    package: androidPackage,
     predictiveBackGestureEnabled: true,
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      backgroundColor: '#302016',
+    },
   },
-  plugins: ['expo-router', 'expo-font'],
+  plugins: [
+    'expo-router',
+    'expo-font',
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash-icon.png',
+        imageWidth: 200,
+        resizeMode: 'contain',
+        backgroundColor: '#302016',
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          '질문에 첨부할 사진을 선택하기 위해 사진 보관함에 접근합니다.',
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
+  ],
   ...(projectId ? { extra: { eas: { projectId } } } : {}),
 };
 

@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from '@/theme/colors';
 import { AnswerMarkdown } from '@/features/answer';
+import { RingLogo } from '@/features/brand/RingLogo';
 import { openExternalLink } from '@/lib/links/openExternalLink';
 import { type AgeTierId } from './content/ageTiers';
 import { findPreset } from './content/selection';
@@ -447,6 +448,7 @@ export function ChatScreen() {
             <View style={styles.welcome}>
               {/* Web Parity Brand Hero */}
               <View style={styles.heroTextContainer}>
+                <RingLogo palette={palette} size={88} />
                 <View style={styles.heroBrandRow}>
                   <Text
                     style={[styles.heroBrandText, { color: palette.burgundy }]}

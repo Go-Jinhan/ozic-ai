@@ -62,6 +62,7 @@ const mocks = {
   'react-native-safe-area-context': { SafeAreaView: host('SafeAreaView') },
   '@/theme/colors': require(join(root, 'theme/colors.js')),
   '@/features/answer': answer,
+  '@/features/brand/RingLogo': { RingLogo: () => null },
   '@/lib/links/openExternalLink': {
     openExternalLink: (makeUrl) => opened.push(makeUrl()),
   },

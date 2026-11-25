@@ -64,4 +64,4 @@ npm run export:check
 - [첫 스트리밍 구현 계획](AI_GUIDE/tasks/P1-streaming.md)
 - [출시 준비 목록](AI_GUIDE/RELEASE.md)
 
-앱 식별자·EAS 계정·아이콘은 출시용으로 확정하지 않았습니다. 원격 빌드·스토어 배포는 아직 실행하지 않았습니다. 기존 교회 서버 변경이 필요한 항목은 별도 작업으로 관리합니다.
+번들 ID(`kr.or.reformedchurch.ozicai`)·아이콘·스플래시는 TestFlight용으로 반영했습니다. EAS 프로젝트 ID는 `eas init` 후 `eas.json`의 production env `OZIC_EAS_PROJECT_ID`에 직접 채워야 하며 절차는 [HANDOFF](AI_GUIDE/HANDOFF.md)에 있습니다. 원격 빌드·스토어 배포는 아직 실행하지 않았습니다. 기존 교회 서버 변경이 필요한 항목은 별도 작업으로 관리합니다.

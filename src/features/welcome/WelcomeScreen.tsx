@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { RingLogo } from '@/features/brand/RingLogo';
 import { colors } from '@/theme/colors';
 
 export function WelcomeScreen() {
@@ -18,6 +19,7 @@ export function WelcomeScreen() {
     >
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.introduction}>
+          <RingLogo palette={palette} size={104} />
           <Text style={[styles.eyebrow, { color: palette.secondary }]}>
             한마음개혁교회
           </Text>

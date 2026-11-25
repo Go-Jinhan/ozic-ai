@@ -90,3 +90,16 @@ P3 저장 기능 전에 앱 종료 후 유지·보관 기간·삭제·복원 정
 기존 의존성 확인: 온라인 `deps:check`는 Expo 권장 패치 3개 때문에 CI에서 실패했고 변경 전 main에서도 재현됐다. 패키지·lockfile·CI 설정은 보존했다. 설치·정적 검사·41개 테스트는 CI에서도 통과했으며, CI export는 앞 단계 실패로 미실행, 로컬 양 플랫폼 export는 통과했다. 패치 업데이트는 별도 범위다.
 
 위 앱 검사 결과는 P3 통합 당시 근거다. 이번에는 문서만 변경하여 문서 포맷·내부 링크·diff만 검사하며 앱 테스트·번들·실기기·서명 빌드를 재실행하지 않는다. 문서 검사 결과는 [PLAN-next-session](tasks/PLAN-next-session.md)에 기록한다.
+
+## TestFlight 1차 준비 (2026-11-26)
+
+작업 기록: [REL-testflight-prep](tasks/REL-testflight-prep.md). 로고·아이콘·스플래시, 번들 ID `kr.or.reformedchurch.ozicai`, iOS 암호화 플래그·사진 권한 문구, eas.json production env/submit 자리를 반영했다. 테스트·타입·export는 통과, doctor는 기존 패치 불일치 1건만 실패. 서명 빌드·업로드·실기기 확인은 하지 않았다.
+
+사용자가 할 일(순서대로, 루트에서 실행):
+
+1. `npx eas-cli login`
+2. `npx eas-cli init` — 프로젝트 ID가 발급된다. `eas.json`의 `build.production.env`에 `"OZIC_EAS_PROJECT_ID": "<발급된 ID>"`를 추가한다(없으면 프로덕션 설정 가드가 실패). 이 ID는 비밀이 아니다.
+3. Apple Developer 계정에서 App Store Connect에 앱 레코드 생성(번들 ID 동일). 인증서·프로비저닝은 EAS가 안내에 따라 관리한다.
+4. `npx eas-cli build -p ios --profile production`
+5. `npx eas-cli submit -p ios --profile production` — `eas.json`의 `submit.production.ios`에 `ascAppId` 등을 채우거나 프롬프트로 입력. Apple ID·앱 암호·API 키를 파일에 커밋하지 않는다.
+6. App Store Connect > TestFlight에서 테스터 추가, 수출 규정·개인정보(AI 데이터 전송 안내) 항목 확인.
