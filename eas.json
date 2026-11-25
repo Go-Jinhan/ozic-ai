@@ -15,7 +15,8 @@
       "env": {
         "OZIC_APP_VARIANT": "production",
         "OZIC_IOS_BUNDLE_IDENTIFIER": "kr.or.reformedchurch.ozicai",
-        "OZIC_ANDROID_PACKAGE": "kr.or.reformedchurch.ozicai"
+        "OZIC_ANDROID_PACKAGE": "kr.or.reformedchurch.ozicai",
+        "OZIC_EAS_PROJECT_ID": "2450b8a8-3532-44d1-a2c8-bc8a655f1c96"
       }
     }
   },
