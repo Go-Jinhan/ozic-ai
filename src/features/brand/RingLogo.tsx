@@ -1,5 +1,5 @@
-import { useRef, useEffect } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 import type { ThemePalette } from '@/theme/colors';
@@ -151,8 +151,10 @@ const RING_3D_HTML = `<!DOCTYPE html>
 </html>`;
 
 export function RingLogo({ palette, size = 120 }: RingLogoProps) {
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<any>(null);
   const glow = size * 1.5;
+
+  const WebViewComponent = WebView as unknown as React.ComponentType<any>;
 
   return (
     <View
@@ -176,7 +178,7 @@ export function RingLogo({ palette, size = 120 }: RingLogoProps) {
         ]}
       />
       <View style={{ width: size, height: size, overflow: 'hidden' }}>
-        <WebView
+        <WebViewComponent
           ref={webViewRef}
           originWhitelist={['*']}
           source={{ html: RING_3D_HTML }}
