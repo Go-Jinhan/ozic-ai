@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
+import type { TextInputInstance } from 'react-native';
 import type { ThemePalette } from '@/theme/colors';
 import { getAgeTier, type AgeTierId } from './content/ageTiers';
 import { ChatInputMenu } from './ChatInputMenu';
@@ -54,7 +55,7 @@ export function ChatInputBar({
   const [attachedImage, setAttachedImage] = useState<OzicAttachedImage | null>(
     null,
   );
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const tier = getAgeTier(selectedAge);
 
   const handlePickImage = async () => {

@@ -12,7 +12,11 @@ import {
   useColorScheme,
   View,
 } from 'react-native';
-import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import type {
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from '@/theme/colors';
@@ -250,7 +254,7 @@ export function ChatScreen() {
   const [consented, setConsented] = useState(false);
   const [showLatest, setShowLatest] = useState(false);
   const consentPending = useRef(false);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const followBottom = useRef(true);
   const busy = activeId !== null;
 
