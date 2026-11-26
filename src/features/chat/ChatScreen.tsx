@@ -17,6 +17,7 @@ import type {
   ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { colors } from '@/theme/colors';
 import { AnswerMarkdown } from '@/features/answer';
@@ -371,6 +372,24 @@ export function ChatScreen() {
     <SafeAreaView
       style={[styles.screen, { backgroundColor: palette.background }]}
     >
+      {/* 웹 모바일 랜딩과 동일한 상단 앰비언트 골드 및 배경 은은한 그라데이션 오라 레이어 */}
+      {isEmpty && (
+        <View pointerEvents="none" style={styles.bgGlowContainer}>
+          <LinearGradient
+            colors={[
+              'rgba(217, 142, 85, 0.22)',
+              'rgba(234, 208, 185, 0.08)',
+              'transparent',
+            ]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={styles.topGlow}
+          />
+          <View style={styles.midGlow} />
+          <View style={styles.bottomGlow} />
+        </View>
+      )}
+
       <KeyboardAvoidingView
         style={styles.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -798,5 +817,36 @@ const styles = StyleSheet.create({
   smallNoticeText: {
     fontSize: 10.5,
     fontWeight: '700',
+  },
+  bgGlowContainer: {
+    ...StyleSheet.absoluteFill,
+    overflow: 'hidden',
+  },
+  topGlow: {
+    position: 'absolute',
+    top: -70,
+    left: '50%',
+    marginLeft: -260,
+    width: 520,
+    height: 400,
+    borderRadius: 260,
+  },
+  midGlow: {
+    position: 'absolute',
+    top: '28%',
+    left: -120,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: 'rgba(234, 208, 185, 0.06)',
+  },
+  bottomGlow: {
+    position: 'absolute',
+    bottom: 60,
+    right: -120,
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    backgroundColor: 'rgba(158, 111, 72, 0.08)',
   },
 });

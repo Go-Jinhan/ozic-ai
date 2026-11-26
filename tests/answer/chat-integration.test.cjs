@@ -60,6 +60,7 @@ try {
 const mocks = {
   'react-native': native,
   'react-native-safe-area-context': { SafeAreaView: host('SafeAreaView') },
+  'expo-linear-gradient': { LinearGradient: host('LinearGradient') },
   '@/theme/colors': require(join(root, 'theme/colors.js')),
   '@/features/answer': answer,
   '@/features/brand/RingLogo': { RingLogo: () => null },
