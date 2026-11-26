@@ -9,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  useColorScheme,
   View,
 } from 'react-native';
 import type {
@@ -245,7 +244,8 @@ function Answer({
 }
 
 export function ChatScreen() {
-  const palette = colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  // 사용자 설정: 기본 테마를 항상 다크 테마로 고정
+  const palette = colors.dark;
   const { turns, activeId, session } = useChat();
   const [draft, setDraft] = useState('');
   const [age, setAge] = useState<AgeTierId>('general');
@@ -379,13 +379,13 @@ export function ChatScreen() {
         <View style={[styles.header, { borderBottomColor: palette.border }]}>
           <View style={styles.headerLeft}>
             <Text
-              style={[styles.brand, { color: palette.burgundy }]}
+              style={[styles.brand, { color: palette.accent }]}
               accessibilityRole="header"
             >
               OZic AI
             </Text>
             <Text style={[styles.meta, { color: palette.secondary }]}>
-              한마음개혁교회
+              정통 장로교 개혁주의
             </Text>
           </View>
           <View style={styles.headerRight}>
@@ -452,30 +452,17 @@ export function ChatScreen() {
             <View style={styles.welcome}>
               {/* Web Parity Brand Hero */}
               <View style={styles.heroTextContainer}>
-                <RingLogo palette={palette} size={88} />
-                <View style={styles.heroBrandRow}>
-                  <Text
-                    style={[styles.heroBrandText, { color: palette.burgundy }]}
-                  >
-                    한마음개혁교회
-                  </Text>
-                  <Text
-                    style={[styles.heroSubBadge, { color: palette.secondary }]}
-                  >
-                    신원균 목사
-                  </Text>
-                </View>
+                <RingLogo palette={palette} size={105} />
                 <Text
-                  style={[styles.webTitle, { color: palette.accentDark }]}
+                  style={[styles.webTitle, { color: palette.text }]}
                   accessibilityRole="header"
                 >
-                  OZic AI에서 질문해보세요.
+                  OZic AI
                 </Text>
                 <Text
                   style={[styles.webDescription, { color: palette.secondary }]}
                 >
-                  신원균 목사님의 유튜브 설교 영상과 네이버 카페 자료를 바탕으로
-                  답변해주는 한마음개혁교회 AI 챗봇입니다.
+                  정통 장로교 개혁주의 입장에서 답변해 드립니다.
                 </Text>
               </View>
 
@@ -575,8 +562,8 @@ export function ChatScreen() {
           {/* Bottom Disclaimers & Notice Button */}
           <View style={styles.disclaimerRow}>
             <Text style={[styles.disclaimerText, { color: palette.secondary }]}>
-              OZic AI는 교회 자료를 근거로 답변하지만 실수할 수 있습니다. 중요한
-              내용은 신원균 목사님과 상담해 주시기 바랍니다.
+              OZic AI는 정통 개혁주의 신학 자료를 근거로 답변하지만 실수할 수
+              있습니다. 중요한 내용은 목회자와 상담해 주시기 바랍니다.
             </Text>
             {!isEmpty && (
               <Pressable
@@ -693,17 +680,19 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   webTitle: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: '900',
     textAlign: 'center',
-    letterSpacing: -0.6,
+    letterSpacing: -0.5,
+    marginTop: 4,
   },
   webDescription: {
-    fontSize: 13.5,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 22,
     textAlign: 'center',
     fontWeight: '500',
-    maxWidth: 340,
+    maxWidth: 320,
+    marginTop: 2,
   },
   questionWrapper: {
     alignSelf: 'flex-end',

@@ -1,17 +1,11 @@
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RingLogo } from '@/features/brand/RingLogo';
 import { colors } from '@/theme/colors';
 
 export function WelcomeScreen() {
-  const palette = colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const palette = colors.dark;
 
   return (
     <SafeAreaView
@@ -19,19 +13,15 @@ export function WelcomeScreen() {
     >
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.introduction}>
-          <RingLogo palette={palette} size={104} />
-          <Text style={[styles.eyebrow, { color: palette.secondary }]}>
-            한마음개혁교회
-          </Text>
+          <RingLogo palette={palette} size={110} />
           <Text
             accessibilityRole="header"
             style={[styles.title, { color: palette.text }]}
           >
-            오직 AI
+            OZic AI
           </Text>
           <Text style={[styles.description, { color: palette.secondary }]}>
-            말씀과 신학에 대한 질문,{'\n'}
-            오직과 함께 생각해 보세요.
+            정통 장로교 개혁주의 입장에서 답변해 드립니다.
           </Text>
         </View>
         <View
@@ -44,8 +34,8 @@ export function WelcomeScreen() {
             앱을 준비하고 있어요
           </Text>
           <Text style={[styles.noticeBody, { color: palette.secondary }]}>
-            교회의 설교와 신학 자료를 바탕으로 답하는 오직 AI를 곧 앱에서도
-            만나실 수 있습니다.
+            성경과 정통 개혁주의 교리 자료를 바탕으로 답하는 오직 AI를 곧
+            앱에서도 만나실 수 있습니다.
           </Text>
         </View>
       </ScrollView>

@@ -21,7 +21,7 @@ const config: ExpoConfig = {
   scheme: 'ozic-ai',
   platforms: ['ios', 'android', 'web'],
   orientation: 'portrait',
-  userInterfaceStyle: 'automatic',
+  userInterfaceStyle: 'dark',
   icon: './assets/icon.png',
   ios: {
     supportsTablet: false,
