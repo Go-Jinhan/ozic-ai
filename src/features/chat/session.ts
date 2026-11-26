@@ -13,7 +13,8 @@ import type {
 export type AnswerStatus =
   'streaming' | 'completed' | 'cancelled' | 'interrupted' | 'error';
 export interface ChatTurn {
-  id: number;
+  age: AgeTierId;
+  id: string;
   question: string;
   image?: OzicAttachedImage;
   answer: string;
@@ -25,7 +26,7 @@ export interface ChatTurn {
 }
 export interface ChatSnapshot {
   turns: ChatTurn[];
-  activeId: number | null;
+  activeId: string | null;
 }
 const newSessionId = () =>
   `rn_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
@@ -34,10 +35,13 @@ const newSessionId = () =>
 export class ChatSession {
   private snapshot: ChatSnapshot = { turns: [], activeId: null };
   private listeners = new Set<() => void>();
-  private active: { id: number; abort: AbortController } | null = null;
+  private active: { id: string; abort: AbortController } | null = null;
   private sequence = 0;
   private sessionId = newSessionId();
-  constructor(private transport: ChatTransport) {}
+  constructor(
+    private transport: ChatTransport,
+    private createId: () => string = newSessionId,
+  ) {}
   getSnapshot = () => this.snapshot;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -49,7 +53,7 @@ export class ChatSession {
     this.snapshot = snapshot;
     this.listeners.forEach((listener) => listener());
   }
-  private update(id: number, change: Partial<ChatTurn>, terminal = false) {
+  private update(id: string, change: Partial<ChatTurn>, terminal = false) {
     this.publish({
       activeId: terminal ? null : this.snapshot.activeId,
       turns: this.snapshot.turns.map((turn) =>
@@ -75,7 +79,8 @@ export class ChatSession {
           turns: [
             ...this.snapshot.turns,
             {
-              id: ++this.sequence,
+              id: this.nextId(),
+              age,
               question,
               answer: preset.content,
               sources: [],
@@ -95,7 +100,7 @@ export class ChatSession {
         { role: 'model', content: turn.answer },
       ]);
     messages.push({ role: 'user', content: injectAgePrompt(question, age) });
-    const id = ++this.sequence;
+    const id = this.nextId();
     const abort = new AbortController();
     this.active = { id, abort };
     this.publish({
@@ -105,6 +110,7 @@ export class ChatSession {
         {
           id,
           question,
+          age,
           image: image ?? undefined,
           answer: '',
           sources: [],
@@ -120,7 +126,7 @@ export class ChatSession {
     return true;
   }
   private async run(
-    id: number,
+    id: string,
     abort: AbortController,
     messages: OzicMessage[],
     image?: { data: string; mimeType: string },
@@ -154,7 +160,7 @@ export class ChatSession {
       );
     }
   }
-  private receive(id: number, event: OzicStreamEvent) {
+  private receive(id: string, event: OzicStreamEvent) {
     const turn = this.snapshot.turns.find((item) => item.id === id);
     if (!turn) return;
     switch (event.type) {
@@ -195,7 +201,7 @@ export class ChatSession {
       true,
     );
   }
-  regenerate(id: number, age: AgeTierId = 'general'): boolean {
+  regenerate(id: string, age: AgeTierId = 'general'): boolean {
     if (this.active) return false;
     const turnIndex = this.snapshot.turns.findIndex((t) => t.id === id);
     if (turnIndex === -1) return false;
@@ -235,7 +241,7 @@ export class ChatSession {
     return true;
   }
   editAndResend(
-    id: number,
+    id: string,
     newQuestion: string,
     age: AgeTierId = 'general',
   ): boolean {
@@ -253,6 +259,14 @@ export class ChatSession {
       turns: priorTurns,
     });
     return this.send(trimmed, age);
+  }
+  private nextId() {
+    return this.createId() + '_' + ++this.sequence;
+  }
+  restore(turns: ChatTurn[], sessionId: string) {
+    this.stop('interrupted');
+    this.sessionId = sessionId;
+    this.publish({ turns, activeId: null });
   }
   clear() {
     this.stop();

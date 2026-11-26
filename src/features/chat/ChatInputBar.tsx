@@ -1,5 +1,7 @@
-import { useRef, useState } from 'react';
+import { GlassButton } from '@/components/GlassButton';
+import { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Image,
   Platform,
   Pressable,
@@ -8,6 +10,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { File, Paths } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 import type { TextInputInstance } from 'react-native';
@@ -22,7 +26,7 @@ export type AppAttachedImage = OzicAttachedImage;
 interface ChatInputBarProps {
   value: string;
   onChange: (value: string) => void;
-  onSend: (image?: OzicAttachedImage | null) => void;
+  onSend: (image?: OzicAttachedImage | null, onAccepted?: () => void) => void;
   onStop?: () => void;
   isStreaming: boolean;
   selectedAge: AgeTierId;
@@ -32,11 +36,12 @@ interface ChatInputBarProps {
   onBlur?: () => void;
 }
 
-const AGE_PLACEHOLDERS: Record<string, string> = {
-  child: '어린이 눈높이로 쉬운 질문을 입력하세요...',
-  youth: '청소년 눈높이로 질문을 입력하세요...',
-  seeker: '기독교 신앙에 대해 궁금한 점을 편하게 물어보세요...',
-  deep: '신학적, 교리적으로 깊이 있는 질문을 입력하세요...',
+let checkedClipboard = false;
+
+const AGE_PLACEHOLDERS: Record<AgeTierId, string> = {
+  general: '신앙·성경·신학에 대해 물어보세요',
+  child: '궁금한 것을 물어보세요',
+  youth: '신앙과 고민을 물어보세요',
 };
 
 export function ChatInputBar({
@@ -58,41 +63,76 @@ export function ChatInputBar({
   const inputRef = useRef<TextInputInstance>(null);
   const tier = getAgeTier(selectedAge);
 
+  const [labelAge, setLabelAge] = useState<AgeTierId | null>(null);
+  const labelTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(() => () => clearTimeout(labelTimer.current), []);
+  const selectAge = (age: AgeTierId) => {
+    clearTimeout(labelTimer.current);
+    onSelectAge(age);
+    setLabelAge(age);
+    if (age !== 'general')
+      labelTimer.current = setTimeout(() => setLabelAge(null), 1800);
+  };
+
   const handlePickImage = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: false,
         quality: 0.8,
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      const context = ImageManipulator.manipulate(asset.uri);
+      if (Math.max(asset.width, asset.height) > 1600) {
+        context.resize(
+          asset.width >= asset.height ? { width: 1600 } : { height: 1600 },
+        );
+      }
+      const rendered = await context.renderAsync();
+      const photo = await rendered.saveAsync({
+        format: SaveFormat.JPEG,
+        compress: 0.76,
         base64: true,
       });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const asset = result.assets[0];
-        if (asset.base64) {
-          setAttachedImage({
-            data: asset.base64,
-            mimeType: asset.mimeType ?? 'image/jpeg',
-            uri: asset.uri,
-          });
-        }
-      }
-    } catch (err) {
-      console.warn('이미지 선택 실패:', err);
+      if (!photo.base64 || photo.base64.length > 2900000) throw new Error();
+      setAttachedImage({
+        data: photo.base64,
+        mimeType: 'image/jpeg',
+        uri: photo.uri,
+      });
+    } catch {
+      Alert.alert(
+        '사진을 첨부할 수 없습니다',
+        '사진을 다시 선택하거나 더 작은 사진을 사용해 주세요.',
+      );
     }
   };
 
   const handleCheckClipboardImage = async () => {
     onFocus?.();
+    if (checkedClipboard) return;
+    checkedClipboard = true;
     try {
+      const key = 'ozic-clipboard-checked-v1';
+      if (Platform.OS === 'web') {
+        if (localStorage.getItem(key)) return;
+        localStorage.setItem(key, '1');
+      } else {
+        const marker = new File(Paths.document, key);
+        if (marker.exists) return;
+        marker.create();
+      }
       const hasImage = await Clipboard.hasImageAsync();
       if (hasImage) {
         const image = await Clipboard.getImageAsync({ format: 'jpeg' });
         if (image?.data) {
           setAttachedImage({
-            data: image.data,
+            data: image.data.replace(/^data:image\/jpeg;base64,/i, ''),
             mimeType: 'image/jpeg',
-            uri: `data:image/jpeg;base64,${image.data}`,
+            uri: image.data,
           });
         }
       }
@@ -104,17 +144,15 @@ export function ChatInputBar({
   const handleSend = () => {
     if (isStreaming) return;
     if (!value.trim() && !attachedImage) return;
-    const imgToSend = attachedImage;
-    setAttachedImage(null);
-    onSend(imgToSend);
+    onSend(attachedImage, () => setAttachedImage(null));
   };
 
   const canSend =
     (value.trim().length > 0 || Boolean(attachedImage)) && !isStreaming;
 
-  const defaultPlaceholder =
-    AGE_PLACEHOLDERS[selectedAge] ??
-    '신앙, 성경, 설교에 대해 무엇이든 물어보세요...';
+  const placeholder = attachedImage
+    ? '사진과 함께 보낼 질문을 입력하세요'
+    : AGE_PLACEHOLDERS[selectedAge];
 
   return (
     <View style={styles.container}>
@@ -148,13 +186,13 @@ export function ChatInputBar({
                 텍스트 질문과 함께 전송됩니다
               </Text>
             </View>
-            <Pressable
+            <GlassButton
               style={styles.removeImageBtn}
               onPress={() => setAttachedImage(null)}
               hitSlop={8}
             >
               <Text style={styles.removeImageText}>✕</Text>
-            </Pressable>
+            </GlassButton>
           </View>
         </View>
       )}
@@ -169,7 +207,7 @@ export function ChatInputBar({
         ]}
       >
         {/* Left (+) Button for Age / Options */}
-        <Pressable
+        <GlassButton
           accessibilityRole="button"
           accessibilityLabel="도구 및 옵션 메뉴 열기"
           disabled={isStreaming}
@@ -183,16 +221,17 @@ export function ChatInputBar({
           ]}
         >
           <Text style={[styles.plusIcon, { color: palette.text }]}>＋</Text>
-        </Pressable>
+        </GlassButton>
 
         {/* Selected Age Chip (removable on click) */}
         {selectedAge !== 'general' && (
-          <Pressable
+          <GlassButton
             accessibilityRole="button"
             accessibilityLabel={`현재 ${tier.label} 모드, 클릭 시 기본 모드로 변경`}
-            onPress={() => onSelectAge('general')}
+            onPress={() => selectAge('general')}
             style={[
               styles.selectedChip,
+              labelAge !== selectedAge && styles.compactChip,
               {
                 backgroundColor: palette.chipBg,
                 borderColor: palette.cardBorder,
@@ -200,52 +239,67 @@ export function ChatInputBar({
             ]}
           >
             <Text style={[styles.chipText, { color: palette.text }]}>
-              {tier.emoji} {tier.badge}
+              {tier.emoji}
+              {labelAge === selectedAge ? ' ' + tier.badge : ''}
             </Text>
-            <Text style={[styles.chipRemove, { color: palette.secondary }]}>
-              ✕
-            </Text>
-          </Pressable>
+          </GlassButton>
         )}
 
         {/* Text Input */}
-        <TextInput
-          ref={inputRef}
-          value={value}
-          onChangeText={onChange}
-          placeholder={
-            attachedImage
-              ? '사진과 함께 전송할 질문을 입력하세요...'
-              : defaultPlaceholder
-          }
-          placeholderTextColor={palette.secondary}
-          multiline
-          maxLength={MAX_QUESTION_LENGTH}
-          onFocus={handleCheckClipboardImage}
-          onBlur={onBlur}
-          style={[styles.textInput, { color: palette.text }]}
-        />
+        <View style={styles.inputField}>
+          {!value && (
+            <Text
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={[styles.inputTypography, styles.placeholderMeasure]}
+            >
+              {placeholder}
+            </Text>
+          )}
+          <TextInput
+            ref={inputRef}
+            value={value}
+            onChangeText={onChange}
+            accessibilityLabel="질문 입력"
+            placeholder={placeholder}
+            placeholderTextColor={palette.accent}
+            multiline
+            maxLength={MAX_QUESTION_LENGTH}
+            onFocus={handleCheckClipboardImage}
+            onBlur={onBlur}
+            style={[
+              styles.inputTypography,
+              !value && StyleSheet.absoluteFill,
+              { color: palette.text },
+            ]}
+          />
+        </View>
 
         {/* Right Action: Send or Stop */}
         {isStreaming ? (
-          <Pressable
+          <GlassButton
             accessibilityRole="button"
             accessibilityLabel="답변 생성 중지"
             onPress={onStop}
             style={[styles.actionBtn, { backgroundColor: palette.accent }]}
           >
             <Text style={styles.stopIcon}>■</Text>
-          </Pressable>
+          </GlassButton>
         ) : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="질문 전송"
             disabled={!canSend}
             onPress={handleSend}
-            style={[
+            style={({ pressed }) => [
               styles.actionBtn,
               {
-                backgroundColor: canSend ? palette.accent : palette.chipBg,
+                backgroundColor: canSend
+                  ? pressed
+                    ? '#BA8850'
+                    : '#E4B67F'
+                  : palette.chipBg,
                 opacity: canSend ? 1 : 0.45,
               },
             ]}
@@ -253,7 +307,7 @@ export function ChatInputBar({
             <Text
               style={[
                 styles.sendIcon,
-                { color: canSend ? '#FCFAF7' : palette.secondary },
+                { color: canSend ? '#2C1B10' : palette.secondary },
               ]}
             >
               ↑
@@ -267,7 +321,7 @@ export function ChatInputBar({
         isOpen={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
         selectedAge={selectedAge}
-        onSelectAge={onSelectAge}
+        onSelectAge={selectAge}
         onAttachImage={handlePickImage}
         palette={palette}
       />
@@ -336,17 +390,17 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   plusBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 4,
   },
   plusIcon: {
-    fontSize: 20,
+    fontSize: 30,
     fontWeight: '600',
-    lineHeight: 22,
+    lineHeight: 36,
   },
   selectedChip: {
     flexDirection: 'row',
@@ -358,17 +412,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginRight: 6,
   },
+  compactChip: {
+    minWidth: 34,
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
   chipText: {
     fontSize: 12.5,
     fontWeight: '700',
   },
-  chipRemove: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    marginLeft: 2,
-  },
-  textInput: {
-    flex: 1,
+  inputField: { flex: 1, minWidth: 0 },
+  placeholderMeasure: { opacity: 0 },
+  inputTypography: {
     fontSize: 15,
     maxHeight: 120,
     minHeight: 38,

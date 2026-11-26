@@ -5,10 +5,8 @@ import { openExternalLink } from '@/lib/links/openExternalLink';
 import type { colors } from '@/theme/colors';
 import { CHURCH_LINKS } from './content/churchLinks';
 import { ALL_BOOKS, DETAILED_CAREER, THESES } from './content/pastorProfile';
-import {
-  parsePresetDocument,
-  presetInlineParts,
-} from './content/presetDocument';
+import { parsePresetDocument } from './content/presetDocument';
+import { AnswerMarkdown } from '@/features/answer';
 import { safeExternalUrl } from './protocol';
 
 type Palette = typeof colors.light | typeof colors.dark;
@@ -108,90 +106,68 @@ export function PresetAnswer({
 }) {
   return (
     <View style={styles.blocks}>
-      {parsePresetDocument(content).map((block, index) => {
-        if (block.type === 'rule')
-          return (
-            <View
-              key={index}
-              style={{
-                borderTopWidth: 1,
-                borderColor: palette.border,
-                marginVertical: 8,
-              }}
-            />
-          );
-        if (block.type === 'pastor')
-          return <PastorProfile key={index} palette={palette} />;
-        if (block.type === 'channel') {
-          const channel = CHURCH_LINKS[block.name];
-          return (
-            <Pressable
-              key={index}
-              accessibilityRole="link"
-              onPress={() =>
-                openExternalLink(() => safeExternalUrl(channel.href))
-              }
-              style={[
-                styles.card,
-                {
-                  backgroundColor: palette.surface,
-                  borderColor: palette.border,
-                },
-              ]}
-            >
-              <Text style={[styles.link, { color: palette.text }]}>
-                {channel.label} ↗
-              </Text>
-              <Text style={[styles.detail, { color: palette.secondary }]}>
-                {channel.value}
-              </Text>
-            </Pressable>
-          );
-        }
-        if (block.type === 'link')
-          return (
-            <Pressable
-              key={index}
-              accessibilityRole="link"
-              onPress={() => openExternalLink(() => block.url)}
-              style={styles.button}
-            >
-              <Text
+      {content
+        .split(/^(\[[^\]\n]+\]\([^\n)]+\))[ \t]*$/gm)
+        .map((part, index) => {
+          if (!part.trim()) return null;
+          const block = index % 2 ? parsePresetDocument(part)[0] : undefined;
+          if (block?.type === 'pastor')
+            return <PastorProfile key={index} palette={palette} />;
+          if (block?.type === 'channel') {
+            const channel = CHURCH_LINKS[block.name];
+            return (
+              <Pressable
+                key={index}
+                accessibilityRole="link"
+                onPress={() =>
+                  openExternalLink(() => safeExternalUrl(channel.href))
+                }
                 style={[
-                  styles.link,
-                  { color: palette.accent, textDecorationLine: 'underline' },
+                  styles.card,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.border,
+                  },
                 ]}
               >
-                {block.text} ↗
-              </Text>
-            </Pressable>
-          );
-        return (
-          <Text
-            key={index}
-            selectable
-            accessibilityRole={block.type === 'heading' ? 'header' : undefined}
-            style={[
-              styles.body,
-              { color: palette.text },
-              block.type === 'heading' && {
-                fontSize: block.level <= 3 ? 21 : 18,
-                fontWeight: '700',
-              },
-            ]}
-          >
-            {block.type === 'list' ? '• ' : ''}
-            {presetInlineParts(block.text).map((part, partIndex) => (
-              <Text
-                key={partIndex}
-                style={part.emphasis ? { fontWeight: '700' } : undefined}
+                <Text style={[styles.link, { color: palette.text }]}>
+                  {channel.label} ↗
+                </Text>
+                <Text style={[styles.detail, { color: palette.secondary }]}>
+                  {channel.value}
+                </Text>
+              </Pressable>
+            );
+          }
+          if (block?.type === 'link')
+            return (
+              <Pressable
+                key={index}
+                accessibilityRole="link"
+                onPress={() => openExternalLink(() => block.url)}
+                style={styles.button}
               >
-                {part.text}
-              </Text>
-            ))}
-          </Text>
-        );
-      })}
+                <Text
+                  style={[
+                    styles.link,
+                    { color: palette.accent, textDecorationLine: 'underline' },
+                  ]}
+                >
+                  {block.text} ↗
+                </Text>
+              </Pressable>
+            );
+          return (
+            <AnswerMarkdown
+              key={index}
+              content={part}
+              palette={palette}
+              onLinkPress={(url) =>
+                openExternalLink(() => safeExternalUrl(url))
+              }
+            />
+          );
+        })}
     </View>
   );
 }

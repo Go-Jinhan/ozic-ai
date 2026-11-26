@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ThemePalette } from '@/theme/colors';
 import type { OzicSource } from './types';
 import { buildSourceLink } from './protocol';
@@ -39,16 +39,21 @@ export function SourceCardsList({ sources, palette }: SourceCardsListProps) {
       <View style={styles.cardsWrapper}>
         {visibleSources.map((source, index) => {
           const isYoutube = source.source === 'YOUTUBE';
+          const isCafe = ['CAFE', 'NAVER_CAFE'].includes(source.source);
+          const brand = isYoutube
+            ? '유튜브'
+            : isCafe
+              ? '네이버 카페'
+              : source.source;
           return (
             <Pressable
               key={`${source.url}-${index}`}
               accessibilityRole="link"
-              accessibilityLabel={`출처 ${index + 1}. ${source.title}`}
+              accessibilityLabel={`출처 ${index + 1}. ${brand}, ${source.title}`}
               onPress={() => openExternalLink(() => buildSourceLink(source))}
               style={({ pressed }) => [
                 styles.cardItem,
                 {
-                  backgroundColor: palette.cardBg,
                   borderColor: palette.cardBorder,
                   opacity: pressed ? 0.7 : 1,
                 },
@@ -59,22 +64,33 @@ export function SourceCardsList({ sources, palette }: SourceCardsListProps) {
                   <Text style={[styles.indexNumber, { color: palette.accent }]}>
                     [{index + 1}]
                   </Text>
+                  {(isYoutube || isCafe) && (
+                    <Image
+                      accessible={false}
+                      source={
+                        isYoutube
+                          ? require('../../../assets/source-logos/youtube.png')
+                          : require('../../../assets/source-logos/naver-cafe.jpeg')
+                      }
+                      style={styles.brandIcon}
+                    />
+                  )}
                   <Text
                     style={[
                       styles.sourceTypeBadge,
                       {
-                        color: isYoutube ? '#DC2626' : '#15803D',
+                        color: palette.secondary,
                       },
                     ]}
                   >
-                    {isYoutube ? '▶ YouTube' : '📝 카페'}
+                    {brand}
                   </Text>
                   {source.category && (
                     <View
                       style={[
                         styles.categoryChip,
                         {
-                          backgroundColor: palette.chipBg,
+                          backgroundColor: 'transparent',
                         },
                       ]}
                     >
@@ -132,9 +148,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardItem: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 2,
     paddingVertical: 10,
     gap: 5,
   },
@@ -152,6 +167,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '800',
   },
+  brandIcon: { width: 22, height: 22, borderRadius: 5 },
   sourceTypeBadge: {
     fontSize: 11,
     fontWeight: '700',

@@ -6,7 +6,9 @@ const bundleIdentifier =
   process.env.OZIC_IOS_BUNDLE_IDENTIFIER?.trim() || DEFAULT_APP_ID;
 const androidPackage =
   process.env.OZIC_ANDROID_PACKAGE?.trim() || DEFAULT_APP_ID;
-const projectId = process.env.OZIC_EAS_PROJECT_ID?.trim();
+const projectId =
+  process.env.OZIC_EAS_PROJECT_ID?.trim() ||
+  '2450b8a8-3532-44d1-a2c8-bc8a655f1c96';
 
 if (isProduction && (!bundleIdentifier || !androidPackage || !projectId)) {
   throw new Error(
@@ -42,6 +44,7 @@ const config: ExpoConfig = {
     },
   },
   plugins: [
+    './plugins/withLocalHistoryBackup.cjs',
     'expo-router',
     'expo-font',
     [

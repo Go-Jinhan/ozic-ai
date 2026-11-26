@@ -29,7 +29,12 @@ export function createQuestionSelection(
   random = Math.random,
 ): QuestionSelection {
   const deck = shuffledQuestions(age, random);
-  return { questions: deck.slice(0, 6), deck: deck.slice(6), slot: 0 };
+  const visibleCount = 5;
+  return {
+    questions: deck.slice(0, visibleCount),
+    deck: deck.slice(visibleCount),
+    slot: 0,
+  };
 }
 
 export function rotateQuestion(

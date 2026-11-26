@@ -1,9 +1,10 @@
 /** Native subset of MessageBubble.tsx at frontend 8314e769. No HTML or I/O. */
 export type Inline =
   | { type: 'text' | 'code'; text: string }
-  | { type: 'strong'; children: Inline[] }
+  | { type: 'strong' | 'emphasis' | 'highlight'; children: Inline[] }
   | { type: 'link'; children: Inline[]; url: string }
   | { type: 'citation'; numbers: number[] }
+  | { type: 'image'; url: string; alt: string }
   | { type: 'break' };
 
 export type CellAlignment = 'left' | 'center' | 'right';
@@ -33,7 +34,9 @@ export interface AnswerSource {
 
 export function answerLinkUrl(value: string): string | undefined {
   try {
-    const url = new URL(value);
+    const url = /^\/(?![\/\\])/.test(value)
+      ? new URL(value, 'https://www.reformedchurch.or.kr')
+      : new URL(value);
     if (
       (url.protocol === 'https:' || url.protocol === 'http:') &&
       !url.username &&
@@ -61,7 +64,7 @@ export function parseInline(text: string, depth = 0): Inline[] {
   // Links precede citations so [1](url) remains an explicit link. Images and
   // unknown HTML are preserved literally; church-specific cards belong to P2.
   const pattern =
-    /\\([\\`*{}\[\]()#+\-.!>|])|`[^`\n]+`|\*\*[^*]+\*\*|OZic|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|\[\d+(?:,\s*\d+)*\](?!\()(?:\s*,\s*\[\d+(?:,\s*\d+)*\](?!\())*|<\/?br\s*\/?>/gi;
+    /\\([\\`*{}\[\]()#+\-.!>|])|`[^`\n]+`|==[^=\n]+==|\*\*[^*]+\*\*|\*(?!\*)[^*\n]+\*|OZic|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|\[\d+(?:,\s*\d+)*\](?!\()(?:\s*,\s*\[\d+(?:,\s*\d+)*\](?!\())*|<\/?br\s*\/?>/gi;
   let cursor = 0;
   const appendText = (value: string) => {
     if (nodes.at(-1)?.type === 'break') value = value.replace(/^[ \t]+/, '');
@@ -82,10 +85,22 @@ export function parseInline(text: string, depth = 0): Inline[] {
         type: 'strong',
         children: parseInline(token.slice(2, -2), depth + 1),
       });
-    else if (token === 'OZic')
+    else if (token.startsWith('==') || token.startsWith('*')) {
+      const highlight = token.startsWith('==');
+      const trim = highlight ? 2 : 1;
+      nodes.push({
+        type: highlight ? 'highlight' : 'emphasis',
+        children: parseInline(token.slice(trim, -trim), depth + 1),
+      });
+    } else if (token === 'OZic')
       nodes.push({ type: 'strong', children: [{ type: 'text', text: token }] });
-    else if (token.startsWith('!')) appendText(token);
-    else {
+    else if (token.startsWith('!')) {
+      const image = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(token);
+      const url = image && answerLinkUrl(image[2]);
+      if (image && url && url.startsWith('https://'))
+        nodes.push({ type: 'image', alt: image[1], url });
+      else appendText(token);
+    } else {
       const link = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (link) {
         const url = answerLinkUrl(link[2]);

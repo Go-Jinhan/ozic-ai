@@ -150,13 +150,23 @@ test('code, escapes, explicit numeric links and bold citations do not overlap', 
   assert.equal(text(parseInline('앞<BR />   뒤')), '앞\n뒤');
 });
 
-test('only safe web links activate; special cards/images/HTML remain literal', () => {
+test('웹 강조와 이미지 및 교회 내부 링크를 파싱한다', () => {
+  assert.equal(parseInline('==*강조*==')[0].children[0].type, 'emphasis');
+  assert.equal(parseInline('==*강조*==')[0].type, 'highlight');
+  assert.deepEqual(parseInline('![로고](/logo.png)')[0], {
+    type: 'image',
+    alt: '로고',
+    url: 'https://www.reformedchurch.or.kr/logo.png',
+  });
+});
+
+test('only safe web links activate; unknown cards and HTML remain literal', () => {
   for (const value of [
     'javascript:alert(1)',
     'data:text/html,test',
     'file:///tmp/a',
     '//example.test',
-    '/relative',
+    '/\\untrusted.test',
     'https://u:p@example.test',
     'https://',
   ])
@@ -168,7 +178,7 @@ test('only safe web links activate; special cards/images/HTML remain literal', (
   for (const value of [
     '[CHANNEL_CARD](youtube)',
     '[PASTOR_PROFILE_DETAIL](open)',
-    '![그림](https://example.test/a.png)',
+    '![그림](file:///tmp/a.png)',
     '<script>[x]</script>',
     '[위험](javascript:alert(1))',
   ]) {

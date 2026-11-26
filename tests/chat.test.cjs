@@ -316,3 +316,11 @@ test('only completed pairs enter subsequent context, interrupted pairs remain vi
   assert.equal(session.getSnapshot().turns[1].status, 'interrupted');
   session.stop();
 });
+
+test('사진 질문에 JPEG 본문을 포함한다', () => {
+  const image = { data: '/9j/AA==', mimeType: 'image/jpeg' };
+  const body = JSON.parse(
+    prepareRequest([{ role: 'user', content: '사진 설명' }], 'fixture', image),
+  );
+  assert.deepEqual(body.image, image);
+});

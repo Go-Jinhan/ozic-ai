@@ -13,7 +13,7 @@ export function WelcomeScreen() {
     >
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.introduction}>
-          <RingLogo palette={palette} size={110} />
+          <RingLogo size={104} />
           <Text
             accessibilityRole="header"
             style={[styles.title, { color: palette.text }]}

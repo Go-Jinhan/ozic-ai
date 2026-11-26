@@ -1,15 +1,19 @@
 import { fetch } from 'expo/fetch';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { randomUUID } from 'expo-crypto';
+import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { getApiBaseUrl } from '@/lib/config/env';
-import { ChatSession } from './session';
+import { createLocalHistoryStorage } from '@/lib/storage/localHistory';
+import { ChatHistoryStore } from './recovery/store';
 import { streamChat } from './stream';
 
-export function useChat() {
-  const [session] = useState(
-    () =>
-      new ChatSession((options) => {
+let sharedStore: ChatHistoryStore | undefined;
+
+function getStore() {
+  if (!sharedStore) {
+    sharedStore = new ChatHistoryStore(
+      (options) => {
         let baseUrl: string;
         try {
           baseUrl = getApiBaseUrl();
@@ -19,20 +23,29 @@ export function useChat() {
           );
         }
         return streamChat(baseUrl, fetch, options);
-      }),
-  );
+      },
+      createLocalHistoryStorage(),
+      randomUUID,
+    );
+  }
+  return sharedStore;
+}
+
+export function useChat() {
+  const session = getStore();
   const snapshot = useSyncExternalStore(
     session.subscribe,
     session.getSnapshot,
     session.getSnapshot,
   );
   useEffect(() => {
+    void session.load();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') session.stop('interrupted');
+      if (state !== 'active') session.suspend();
     });
     return () => {
       subscription.remove();
-      session.stop('interrupted');
+      session.suspend();
     };
   }, [session]);
   return { ...snapshot, session };

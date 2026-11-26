@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   AppState,
@@ -7,21 +7,24 @@ import {
   Text,
   View,
 } from 'react-native';
-import type { ThemePalette } from '@/theme/colors';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { AgeTierId } from './content/ageTiers';
 import { createQuestionSelection, rotateQuestion } from './content/selection';
 import { ALL_QUESTION_LABELS } from './content/theologyQuestions';
 
+const questionEntrance = FadeInDown.duration(280).withInitialValues({
+  opacity: 0,
+  transform: [{ translateY: 8 }],
+});
+
 interface TheologyQuestionsCloudProps {
   age: AgeTierId;
-  palette: ThemePalette;
   onSelect: (question: string) => void;
   paused: boolean;
 }
 
 export function TheologyQuestionsCloud({
   age,
-  palette,
   onSelect,
   paused,
 }: TheologyQuestionsCloudProps) {
@@ -30,7 +33,7 @@ export function TheologyQuestionsCloud({
   );
   const [active, setActive] = useState(AppState.currentState === 'active');
   const [reduceMotion, setReduceMotion] = useState(false);
-  const touching = useRef(false);
+  const [touching, setTouching] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -43,7 +46,7 @@ export function TheologyQuestionsCloud({
     );
     const appListener = AppState.addEventListener('change', (state) => {
       setActive(state === 'active');
-      touching.current = false;
+      setTouching(false);
     });
     return () => {
       mounted = false;
@@ -52,16 +55,13 @@ export function TheologyQuestionsCloud({
     };
   }, []);
 
-  // Rotate questions every 4.5s like web
   useEffect(() => {
-    if (paused || !active || reduceMotion) return;
+    if (paused || !active || reduceMotion || touching) return;
     const timer = setInterval(() => {
-      if (!touching.current) {
-        setSelection((curr) => rotateQuestion(curr, age));
-      }
-    }, 4500);
+      setSelection((current) => rotateQuestion(current, age));
+    }, 2200);
     return () => clearInterval(timer);
-  }, [active, age, paused, reduceMotion]);
+  }, [active, age, paused, reduceMotion, touching]);
 
   return (
     <View style={styles.container}>
@@ -69,51 +69,40 @@ export function TheologyQuestionsCloud({
       <View
         style={styles.cloudWrapper}
         onTouchStart={() => {
-          touching.current = true;
+          setTouching(true);
         }}
-        onTouchEnd={() => {
-          touching.current = false;
+        onTouchEnd={(event) => {
+          setTouching(event.nativeEvent.touches.length > 0);
         }}
         onTouchCancel={() => {
-          touching.current = false;
+          setTouching(false);
         }}
       >
         {selection.questions.map((question) => {
           const displayLabel = ALL_QUESTION_LABELS.get(question) ?? question;
           return (
-            <Pressable
+            <Animated.View
               key={question}
-              accessibilityRole="button"
-              accessibilityLabel={displayLabel}
-              onPress={() => onSelect(question)}
-              style={({ pressed }) => [
-                styles.chipButton,
-                {
-                  backgroundColor: palette.cardBg,
-                  borderColor: palette.cardBorder,
-                  opacity: pressed ? 0.75 : 1,
-                },
-              ]}
+              entering={reduceMotion ? undefined : questionEntrance}
+              style={styles.slot}
             >
-              <Text style={[styles.chipText, { color: palette.text }]}>
-                {displayLabel}
-              </Text>
-            </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={displayLabel}
+                onPress={() => onSelect(question)}
+                style={({ pressed }) => [
+                  styles.chipButton,
+                  pressed && styles.pressedChip,
+                ]}
+              >
+                <Text numberOfLines={2} style={styles.chipText}>
+                  {displayLabel}
+                </Text>
+              </Pressable>
+            </Animated.View>
           );
         })}
       </View>
-
-      {/* Rotate button */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="다른 질문 보기"
-        onPress={() => setSelection((curr) => rotateQuestion(curr, age))}
-        style={styles.rotateBtn}
-      >
-        <Text style={[styles.rotateText, { color: palette.secondary }]}>
-          다른 질문 보기 ↻
-        </Text>
-      </Pressable>
     </View>
   );
 }
@@ -130,31 +119,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
-    maxWidth: '100%',
+    width: '100%',
+    maxWidth: 580,
   },
+  slot: { width: '48%' },
   chipButton: {
+    minHeight: 56,
+    justifyContent: 'center',
     paddingHorizontal: 13,
     paddingVertical: 9,
-    borderRadius: 20,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 2,
+    borderRadius: 14,
+    backgroundColor: '#E3CDB3',
   },
+  pressedChip: { backgroundColor: '#CDB18F' },
   chipText: {
+    color: '#38281D',
+    textAlign: 'center',
     fontSize: 13,
     fontWeight: '600',
     lineHeight: 18,
-  },
-  rotateBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    marginTop: 4,
-  },
-  rotateText: {
-    fontSize: 12.5,
-    fontWeight: '600',
   },
 });

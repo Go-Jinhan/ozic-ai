@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/GlassButton';
 import {
   Modal,
   Pressable,
@@ -7,12 +8,10 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { ThemePalette } from '@/theme/colors';
 
 interface AiNoticeModalProps {
   visible: boolean;
   onClose: () => void;
-  palette: ThemePalette;
 }
 
 const NOTICE_INTRO =
@@ -27,11 +26,7 @@ const NOTICE_KEY_POINTS = [
 const NOTICE_CLOSING =
   '이런 문제는 반드시 목회자와의 상담을 통해 올바른 방향을 잡아야 합니다. AI는 항상 보조적 도구로 사용하시고, 교회 목회자와의 상담을 우선적으로 여겨 주시기 바랍니다.';
 
-export function AiNoticeModal({
-  visible,
-  onClose,
-  palette,
-}: AiNoticeModalProps) {
+export function AiNoticeModal({ visible, onClose }: AiNoticeModalProps) {
   return (
     <Modal
       visible={visible}
@@ -39,202 +34,136 @@ export function AiNoticeModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <SafeAreaView style={styles.safeContainer}>
-          <View
-            style={[
-              styles.modalCard,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.cardBorder,
-              },
-            ]}
-          >
-            {/* Header */}
-            <View
-              style={[styles.header, { borderBottomColor: palette.border }]}
+      <SafeAreaView style={styles.backdrop}>
+        <Pressable
+          accessible={false}
+          importantForAccessibility="no"
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
+        <View
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
+          style={styles.card}
+        >
+          <View style={styles.header}>
+            <Text accessibilityRole="header" style={styles.title}>
+              ⚠️ AI 사용시 주의 사항
+            </Text>
+            <GlassButton
+              accessibilityRole="button"
+              accessibilityLabel="닫기"
+              onPress={onClose}
+              style={styles.close}
             >
-              <Text style={[styles.headerTitle, { color: palette.text }]}>
-                ⚠️ AI 사용 시 주의사항
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="모달 닫기"
-                onPress={onClose}
-                style={[
-                  styles.closeButton,
-                  {
-                    backgroundColor: palette.chipBg,
-                    borderColor: palette.border,
-                  },
-                ]}
-              >
-                <Text style={[styles.closeIcon, { color: palette.text }]}>
-                  ✕
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* Content */}
-            <ScrollView
-              style={styles.body}
-              contentContainerStyle={styles.bodyContent}
-            >
-              <Text style={[styles.introText, { color: palette.secondary }]}>
-                {NOTICE_INTRO}
-              </Text>
-
-              <View style={styles.pointsList}>
-                {NOTICE_KEY_POINTS.map((point, idx) => (
-                  <View key={idx} style={styles.pointRow}>
-                    <Text style={[styles.bullet, { color: palette.burgundy }]}>
-                      •
-                    </Text>
-                    <Text style={[styles.pointText, { color: palette.text }]}>
-                      {point}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-
-              <View
-                style={[
-                  styles.closingBox,
-                  {
-                    backgroundColor: palette.chipBg,
-                    borderColor: palette.cardBorder,
-                  },
-                ]}
-              >
-                <Text style={[styles.closingText, { color: palette.text }]}>
-                  {NOTICE_CLOSING}
-                </Text>
-              </View>
-            </ScrollView>
-
-            {/* Bottom Button */}
-            <View style={[styles.footer, { borderTopColor: palette.border }]}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={onClose}
-                style={[
-                  styles.confirmButton,
-                  { backgroundColor: palette.accent },
-                ]}
-              >
-                <Text style={styles.confirmButtonText}>확인했습니다</Text>
-              </Pressable>
-            </View>
+              <Text style={styles.closeText}>×</Text>
+            </GlassButton>
           </View>
-        </SafeAreaView>
-      </View>
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={styles.content}
+          >
+            <Text style={styles.intro}>{NOTICE_INTRO}</Text>
+            {NOTICE_KEY_POINTS.map((point) => (
+              <View style={styles.row} key={point}>
+                <View style={styles.dot} />
+                <Text style={styles.point}>{point}</Text>
+              </View>
+            ))}
+            <View style={styles.callout}>
+              <Text style={styles.guidance}>{NOTICE_CLOSING}</Text>
+            </View>
+          </ScrollView>
+          <View style={styles.footer}>
+            <GlassButton
+              accessibilityRole="button"
+              onPress={onClose}
+              style={({ pressed }) => [
+                styles.confirm,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.confirmText}>확인했습니다</Text>
+            </GlassButton>
+          </View>
+        </View>
+      </SafeAreaView>
     </Modal>
   );
 }
-
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(24,15,10,0.72)',
     justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: 16,
   },
-  safeContainer: {
+  card: {
     width: '100%',
-    maxHeight: '90%',
-    paddingHorizontal: 20,
-    justifyContent: 'center',
-  },
-  modalCard: {
+    maxWidth: 500,
+    maxHeight: '94%',
+    backgroundColor: '#FBF4E9',
     borderRadius: 24,
-    borderWidth: 1.5,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    elevation: 10,
   },
   header: {
+    paddingLeft: 22,
+    paddingRight: 12,
+    paddingTop: 12,
+    paddingBottom: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-  },
-  closeButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeIcon: {
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  body: {
-    maxHeight: 400,
-  },
-  bodyContent: {
-    padding: 20,
-    gap: 16,
-  },
-  introText: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '500',
-  },
-  pointsList: {
-    gap: 12,
-  },
-  pointRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  bullet: {
-    fontSize: 18,
-    lineHeight: 20,
-    fontWeight: '900',
-  },
-  pointText: {
+  title: {
     flex: 1,
-    fontSize: 13.5,
-    lineHeight: 20,
-    fontWeight: '500',
+    fontSize: 21,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    color: '#39271D',
   },
-  closingBox: {
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  closingText: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: '600',
-  },
-  footer: {
-    padding: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  confirmButton: {
-    paddingVertical: 13,
-    borderRadius: 14,
+  close: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  confirmButtonText: {
-    color: '#FCFAF7',
-    fontSize: 15,
-    fontWeight: '700',
+  closeText: { fontSize: 28, color: '#755B47' },
+  body: { flexGrow: 0, flexShrink: 1 },
+  content: { paddingHorizontal: 22, paddingBottom: 5, gap: 14 },
+  intro: { fontSize: 15, lineHeight: 23, color: '#655040' },
+  row: { flexDirection: 'row', gap: 10 },
+  dot: {
+    width: 5,
+    height: 5,
+    marginTop: 9,
+    borderRadius: 3,
+    backgroundColor: '#986844',
   },
+  point: { flex: 1, fontSize: 15, lineHeight: 23, color: '#392B23' },
+  callout: {
+    backgroundColor: '#F0E3D2',
+    borderLeftWidth: 3,
+    borderLeftColor: '#A77B54',
+    borderRadius: 6,
+    padding: 14,
+  },
+  guidance: {
+    fontSize: 14,
+    lineHeight: 22,
+    color: '#453225',
+    fontWeight: '500',
+  },
+  footer: { padding: 16, paddingHorizontal: 22 },
+  confirm: {
+    backgroundColor: '#72492F',
+    minHeight: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 10,
+  },
+  pressed: { backgroundColor: '#54341F' },
+  confirmText: { fontSize: 16, fontWeight: '700', color: '#FFF9EF' },
 });

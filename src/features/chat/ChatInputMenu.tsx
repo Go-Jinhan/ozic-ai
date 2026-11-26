@@ -1,5 +1,13 @@
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GlassButton } from '@/components/GlassButton';
+import { useRef, useState } from 'react';
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import type { ThemePalette } from '@/theme/colors';
 import { AGE_TIERS, type AgeTierId } from './content/ageTiers';
 
@@ -10,6 +18,37 @@ interface ChatInputMenuProps {
   onSelectAge: (tierId: AgeTierId) => void;
   onAttachImage: () => void;
   palette: ThemePalette;
+}
+
+function MenuControl({
+  back = false,
+  onPress,
+}: {
+  back?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={back ? '이전 메뉴로' : '메뉴 닫기'}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.control,
+        pressed && styles.controlPressed,
+      ]}
+    >
+      {back ? (
+        <View style={styles.backIcon} />
+      ) : (
+        <View style={styles.cross}>
+          <View style={[styles.stroke, { transform: [{ rotate: '45deg' }] }]} />
+          <View
+            style={[styles.stroke, { transform: [{ rotate: '-45deg' }] }]}
+          />
+        </View>
+      )}
+    </Pressable>
+  );
 }
 
 export function ChatInputMenu({
@@ -24,6 +63,7 @@ export function ChatInputMenu({
   // 2단계: 'age' (어린이 / 청소년 / 일반)
   const [menuView, setMenuView] = useState<'main' | 'age'>('main');
 
+  const pickAfterDismiss = useRef(false);
   const handleClose = () => {
     setMenuView('main');
     onClose();
@@ -36,10 +76,21 @@ export function ChatInputMenu({
       visible={isOpen}
       transparent
       animationType="fade"
+      onDismiss={() => {
+        if (pickAfterDismiss.current) {
+          pickAfterDismiss.current = false;
+          onAttachImage();
+        }
+      }}
       onRequestClose={handleClose}
     >
-      <Pressable style={styles.backdrop} onPress={handleClose}>
+      <Pressable
+        accessible={false}
+        style={styles.backdrop}
+        onPress={handleClose}
+      >
         <Pressable
+          accessible={false}
           style={[
             styles.sheet,
             {
@@ -61,26 +112,21 @@ export function ChatInputMenu({
                 <Text style={[styles.headerTitle, { color: palette.text }]}>
                   메뉴 선택
                 </Text>
-                <Pressable onPress={handleClose} hitSlop={8}>
-                  <Text
-                    style={[styles.closeText, { color: palette.secondary }]}
-                  >
-                    ✕
-                  </Text>
-                </Pressable>
+                <MenuControl onPress={handleClose} />
               </View>
 
               <View style={styles.tierList}>
                 {/* 1) 사진 첨부 */}
-                <Pressable
+                <GlassButton
                   style={({ pressed }) => [
                     styles.actionCard,
                     { borderColor: palette.cardBorder },
                     pressed && { opacity: 0.7 },
                   ]}
                   onPress={() => {
+                    pickAfterDismiss.current = Platform.OS === 'ios';
                     handleClose();
-                    onAttachImage();
+                    if (Platform.OS !== 'ios') onAttachImage();
                   }}
                 >
                   <View style={styles.actionLeft}>
@@ -102,15 +148,16 @@ export function ChatInputMenu({
                   <Text style={[styles.chevron, { color: palette.secondary }]}>
                     ›
                   </Text>
-                </Pressable>
+                </GlassButton>
 
                 {/* 2) 답변 눈높이 설정 */}
-                <Pressable
+                <GlassButton
                   style={({ pressed }) => [
                     styles.actionCard,
                     { borderColor: palette.cardBorder },
                     pressed && { opacity: 0.7 },
                   ]}
+                  accessibilityLabel="답변 눈높이 설정, 베타"
                   onPress={() => setMenuView('age')}
                 >
                   <View style={styles.actionLeft}>
@@ -131,43 +178,31 @@ export function ChatInputMenu({
                       </Text>
                     </View>
                   </View>
-                  <Text style={[styles.chevron, { color: palette.secondary }]}>
-                    ›
-                  </Text>
-                </Pressable>
+                  <View style={styles.betaBadge}>
+                    <Text style={styles.betaText}>BETA</Text>
+                  </View>
+                </GlassButton>
               </View>
             </View>
           ) : (
             /* 2단계: 답변 눈높이 세부 선택 */
             <View>
               <View style={styles.header}>
-                <Pressable
-                  onPress={() => setMenuView('main')}
-                  hitSlop={8}
-                  style={styles.backButton}
-                >
-                  <Text style={[styles.backText, { color: palette.accent }]}>
-                    ‹ 이전으로
-                  </Text>
-                </Pressable>
+                <MenuControl back onPress={() => setMenuView('main')} />
                 <Text style={[styles.headerTitle, { color: palette.text }]}>
                   답변 눈높이 선택
                 </Text>
-                <Pressable onPress={handleClose} hitSlop={8}>
-                  <Text
-                    style={[styles.closeText, { color: palette.secondary }]}
-                  >
-                    ✕
-                  </Text>
-                </Pressable>
+                <MenuControl onPress={handleClose} />
               </View>
 
               <View style={styles.tierList}>
                 {AGE_TIERS.map((tier) => {
                   const isSelected = selectedAge === tier.id;
                   return (
-                    <Pressable
+                    <GlassButton
                       key={tier.id}
+                      accessibilityLabel={tier.label}
+                      accessibilityState={{ selected: isSelected }}
                       style={({ pressed }) => [
                         styles.tierCard,
                         {
@@ -217,7 +252,7 @@ export function ChatInputMenu({
                           ✓
                         </Text>
                       )}
-                    </Pressable>
+                    </GlassButton>
                   );
                 })}
               </View>
@@ -257,22 +292,55 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  backButton: {
-    paddingVertical: 4,
-    paddingRight: 8,
+  control: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#423024',
+    borderWidth: 1,
+    borderColor: '#715746',
   },
-  backText: {
-    fontSize: 14,
-    fontWeight: '600',
+  controlPressed: { backgroundColor: '#594031' },
+  backIcon: {
+    width: 12,
+    height: 12,
+    borderLeftWidth: 2,
+    borderBottomWidth: 2,
+    borderColor: '#F7E5D1',
+    transform: [{ rotate: '45deg' }],
+    marginLeft: 4,
+  },
+  cross: {
+    width: 18,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stroke: {
+    position: 'absolute',
+    width: 18,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: '#F7E5D1',
+  },
+  betaBadge: {
+    marginLeft: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    backgroundColor: '#E7CCAB',
+  },
+  betaText: {
+    color: '#503522',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
   headerTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-  },
-  closeText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    paddingHorizontal: 4,
   },
   tierList: {
     gap: 10,

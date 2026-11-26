@@ -1,4 +1,8 @@
+import { GlassButton } from '@/components/GlassButton';
 import { useRef, useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { SymbolView } from 'expo-symbols';
+import * as Clipboard from 'expo-clipboard';
 import {
   ActivityIndicator,
   Alert,
@@ -17,13 +21,12 @@ import type {
   ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 
 import { colors } from '@/theme/colors';
 import { AnswerMarkdown } from '@/features/answer';
-import { RingLogo } from '@/features/brand/RingLogo';
+import { RingLogo, type RingInteraction } from '@/features/brand/RingLogo';
 import { openExternalLink } from '@/lib/links/openExternalLink';
-import { type AgeTierId } from './content/ageTiers';
+import { ChatHistory } from './ChatHistory';
 import { findPreset } from './content/selection';
 import { PresetAnswer } from './PresetAnswer';
 import { GEMINI_NOTEBOOKS_DATA } from './notebooks';
@@ -32,7 +35,6 @@ import type { ChatTurn } from './session';
 import { useChat } from './useChat';
 import { ChatInputBar, type AppAttachedImage } from './ChatInputBar';
 import { AiNoticeModal } from './AiNoticeModal';
-import { TheologyQuestionsCloud } from './TheologyQuestionsCloud';
 import { SourceCardsList } from './SourceCardsList';
 
 type Palette = typeof colors.light | typeof colors.dark;
@@ -56,8 +58,21 @@ function Answer({
 }) {
   const [copied, setCopied] = useState(false);
 
-  const copyAnswer = () => {
+  const notebooks = turn.notebookIds
+    .map((id) => GEMINI_NOTEBOOKS_DATA.find((item) => item.id === id))
+    .filter((item) => !!item);
+  const notebookBlue = palette === colors.light ? '#2563eb' : '#93c5fd';
+  const copyAnswer = async () => {
     if (!turn.answer) return;
+    try {
+      if (!(await Clipboard.setStringAsync(turn.answer))) throw new Error();
+    } catch {
+      Alert.alert(
+        '복사할 수 없습니다',
+        '답변 텍스트를 길게 눌러 복사해 주세요.',
+      );
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -108,10 +123,13 @@ function Answer({
             accessibilityRole="button"
             accessibilityLabel="질문 수정 후 다시 보내기"
             onPress={() => onEdit(turn.question)}
-            style={styles.editBtn}
+            style={({ pressed }) => [
+              styles.textAction,
+              pressed && styles.actionPressed,
+            ]}
           >
             <Text style={[styles.actionBtnText, { color: palette.secondary }]}>
-              ✎ 수정
+              수정
             </Text>
           </Pressable>
         )}
@@ -161,7 +179,7 @@ function Answer({
             >
               {turn.notice}
             </Text>
-            <Pressable
+            <GlassButton
               accessibilityRole="button"
               onPress={onRetry}
               style={styles.retry}
@@ -169,36 +187,91 @@ function Answer({
               <Text style={[styles.linkText, { color: palette.text }]}>
                 질문을 입력창에 다시 넣기
               </Text>
-            </Pressable>
+            </GlassButton>
           </View>
         )}
+
+        {turn.answer && turn.status === 'completed' && notebooks.length > 0 ? (
+          <View style={[styles.notebooks, { borderColor: palette.cardBorder }]}>
+            {notebooks.length > 1 && (
+              <Text
+                style={[
+                  styles.notebookDescription,
+                  { color: palette.secondary },
+                ]}
+              >
+                이 주제는 아래 노트북에서 더 깊이 다루고 있습니다. 이어지는 심화
+                질문은 Gemini Notebook에서 계속해 보세요.
+              </Text>
+            )}
+            {notebooks.map((notebook) => (
+              <Pressable
+                key={notebook.id}
+                accessibilityRole="link"
+                onPress={() =>
+                  openExternalLink(() => safeExternalUrl(notebook.url))
+                }
+                style={({ pressed }) => [
+                  styles.notebook,
+                  { opacity: pressed ? 0.78 : 1 },
+                ]}
+              >
+                <LinearGradient
+                  colors={[
+                    'rgba(59,130,246,0.13)',
+                    'rgba(183,144,103,0.06)',
+                    'transparent',
+                  ]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={styles.notebookRow}
+                >
+                  <View style={styles.notebookIcon}>
+                    <SymbolView
+                      name={{ ios: 'cpu', android: 'memory', web: 'memory' }}
+                      size={21}
+                      tintColor={notebookBlue}
+                    />
+                  </View>
+                  <View style={styles.notebookContent}>
+                    <Text
+                      style={[styles.notebookLabel, { color: notebookBlue }]}
+                    >
+                      Gemini Notebook
+                    </Text>
+                    <Text
+                      style={[
+                        styles.notebookDescription,
+                        { color: palette.secondary },
+                      ]}
+                    >
+                      {notebooks.length === 1 && '이 주제는 '}
+                      <Text style={{ color: palette.text, fontWeight: '700' }}>
+                        {notebook.title}
+                      </Text>
+                      {notebooks.length === 1
+                        ? ' 노트북이 더 깊이 다루고 있습니다. 이어지는 심화 질문은 Gemini Notebook에서 계속해 보세요.'
+                        : ' — ' + notebook.desc}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.notebookLink,
+                        { color: palette.accentDark },
+                      ]}
+                    >
+                      {notebook.title} 노트북에서 이어서 질문하기 ↗
+                    </Text>
+                  </View>
+                </LinearGradient>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
 
         {/* Source Cards List */}
         {turn.sources.length > 0 && (
           <SourceCardsList sources={turn.sources} palette={palette} />
         )}
-
-        {/* Gemini Notebook Link */}
-        {turn.notebookIds
-          .map((id) => GEMINI_NOTEBOOKS_DATA.find((item) => item.id === id))
-          .filter((item) => !!item)
-          .map((notebook) => (
-            <Pressable
-              key={notebook.id}
-              accessibilityRole="link"
-              onPress={() =>
-                openExternalLink(() => safeExternalUrl(notebook.url))
-              }
-              style={[styles.notebook, { borderColor: palette.border }]}
-            >
-              <Text style={[styles.meta, { color: palette.secondary }]}>
-                Gemini Notebook에서 더 알아보기
-              </Text>
-              <Text style={[styles.linkText, { color: palette.text }]}>
-                {notebook.title} ↗
-              </Text>
-            </Pressable>
-          ))}
 
         {/* Action Row: Copy & Regenerate */}
         {turn.status !== 'streaming' && turn.answer ? (
@@ -207,16 +280,15 @@ function Answer({
               accessibilityRole="button"
               accessibilityLabel="답변 복사"
               onPress={copyAnswer}
-              style={[
-                styles.actionChip,
-                {
-                  backgroundColor: palette.chipBg,
-                  borderColor: palette.cardBorder,
-                },
+              style={({ pressed }) => [
+                styles.textAction,
+                pressed && styles.actionPressed,
               ]}
             >
-              <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                {copied ? '✓ 복사됨' : '📋 복사'}
+              <Text
+                style={[styles.actionBtnText, { color: palette.secondary }]}
+              >
+                {copied ? '복사됨' : '복사'}
               </Text>
             </Pressable>
             {canRegenerate && isLast && onRegenerate && (
@@ -224,16 +296,15 @@ function Answer({
                 accessibilityRole="button"
                 accessibilityLabel="답변 다시 생성"
                 onPress={onRegenerate}
-                style={[
-                  styles.actionChip,
-                  {
-                    backgroundColor: palette.chipBg,
-                    borderColor: palette.cardBorder,
-                  },
+                style={({ pressed }) => [
+                  styles.textAction,
+                  pressed && styles.actionPressed,
                 ]}
               >
-                <Text style={[styles.actionBtnText, { color: palette.text }]}>
-                  ↻ 다시 생성
+                <Text
+                  style={[styles.actionBtnText, { color: palette.secondary }]}
+                >
+                  다시 생성
                 </Text>
               </Pressable>
             )}
@@ -247,13 +318,16 @@ function Answer({
 export function ChatScreen() {
   // 사용자 설정: 기본 테마를 항상 다크 테마로 고정
   const palette = colors.dark;
-  const { turns, activeId, session } = useChat();
+  const history = useChat();
+  const { turns, activeId, session, age, loadStatus, deleting } = history;
+  const ready = loadStatus === 'ready' && !deleting;
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [draft, setDraft] = useState('');
-  const [age, setAge] = useState<AgeTierId>('general');
   const [isNoticeOpen, setIsNoticeOpen] = useState(false);
   const [awaitingConsent, setAwaitingConsent] = useState(false);
   const [consented, setConsented] = useState(false);
   const [showLatest, setShowLatest] = useState(false);
+  const ring = useRef<RingInteraction>(null);
   const consentPending = useRef(false);
   const scroll = useRef<ScrollViewInstance>(null);
   const followBottom = useRef(true);
@@ -262,12 +336,19 @@ export function ChatScreen() {
   const send = (
     selectedQuestion?: string,
     attachedImage?: AppAttachedImage | null,
+    onAccepted?: () => void,
   ) => {
     const question = selectedQuestion ?? draft;
-    if ((!question.trim() && !attachedImage) || busy || consentPending.current)
+    if (
+      !ready ||
+      (!question.trim() && !attachedImage) ||
+      busy ||
+      consentPending.current
+    )
       return;
     const submit = () => {
       if (session.send(question, age, attachedImage)) {
+        onAccepted?.();
         setDraft('');
         followBottom.current = true;
         setShowLatest(false);
@@ -323,36 +404,13 @@ export function ChatScreen() {
     );
   };
 
+  const resetComposer = () => {
+    setDraft('');
+    followBottom.current = true;
+    setShowLatest(false);
+  };
   const newConversation = () => {
-    if (!turns.length || consentPending.current) return;
-    if (Platform.OS === 'web') {
-      const ok = window.confirm(
-        '새 대화를 시작할까요?\n\n현재 대화는 이 앱을 사용하는 동안만 보관되며, 새 대화를 시작하면 지워집니다.',
-      );
-      if (ok) {
-        session.clear();
-        setDraft('');
-        followBottom.current = true;
-        setShowLatest(false);
-      }
-      return;
-    }
-    Alert.alert(
-      '새 대화를 시작할까요?',
-      '현재 대화는 이 앱을 사용하는 동안만 보관되며, 새 대화를 시작하면 지워집니다.',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '새 대화',
-          onPress: () => {
-            session.clear();
-            setDraft('');
-            followBottom.current = true;
-            setShowLatest(false);
-          },
-        },
-      ],
-    );
+    if (session.newConversation()) resetComposer();
   };
 
   const onScroll = ({
@@ -372,22 +430,8 @@ export function ChatScreen() {
     <SafeAreaView
       style={[styles.screen, { backgroundColor: palette.background }]}
     >
-      {/* 웹 모바일 랜딩과 동일한 상단 앰비언트 골드 및 배경 은은한 그라데이션 오라 레이어 */}
       {isEmpty && (
-        <View pointerEvents="none" style={styles.bgGlowContainer}>
-          <LinearGradient
-            colors={[
-              'rgba(217, 142, 85, 0.22)',
-              'rgba(234, 208, 185, 0.08)',
-              'transparent',
-            ]}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-            style={styles.topGlow}
-          />
-          <View style={styles.midGlow} />
-          <View style={styles.bottomGlow} />
-        </View>
+        <View pointerEvents="none" style={styles.landingBackground} />
       )}
 
       <KeyboardAvoidingView
@@ -395,61 +439,84 @@ export function ChatScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         {/* Header */}
-        <View style={[styles.header, { borderBottomColor: palette.border }]}>
-          <View style={styles.headerLeft}>
-            <Text
-              style={[styles.brand, { color: palette.accent }]}
-              accessibilityRole="header"
-            >
-              OZic AI
-            </Text>
-            <Text style={[styles.meta, { color: palette.secondary }]}>
-              정통 장로교 개혁주의
-            </Text>
-          </View>
+        <View style={styles.header}>
+          <GlassButton
+            accessibilityLabel="대화 기록"
+            onPress={() => setHistoryOpen(true)}
+            style={styles.historyMenu}
+          >
+            <View pointerEvents="none" style={styles.menuLines}>
+              <View style={styles.menuLine} />
+              <View style={[styles.menuLine, styles.shortLine]} />
+            </View>
+          </GlassButton>
           <View style={styles.headerRight}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="AI 사용 시 주의사항 보기"
+              accessibilityLabel="AI 사용시 주의 사항 보기"
+              hitSlop={8}
               onPress={() => setIsNoticeOpen(true)}
               style={[
                 styles.headerNoticeBtn,
                 {
-                  backgroundColor: palette.cardBg,
-                  borderColor: palette.burgundy,
+                  backgroundColor: '#492924',
+                  borderColor: '#D85850',
                 },
               ]}
             >
-              <Text
-                style={[styles.headerNoticeText, { color: palette.burgundy }]}
+              <Text style={[styles.headerNoticeText, { color: '#FFE1D7' }]}>
+                ⚠️ AI 사용시 주의 사항
+              </Text>
+            </Pressable>
+            {!isEmpty && (
+              <GlassButton
+                onPress={newConversation}
+                disabled={awaitingConsent}
+                accessibilityRole="button"
+                accessibilityLabel="새 대화 시작"
+                accessibilityState={{
+                  disabled: awaitingConsent,
+                }}
+                style={[
+                  styles.newChat,
+                  {
+                    borderColor: palette.border,
+                    backgroundColor: palette.cardBg,
+                    opacity: awaitingConsent ? 0.45 : 1,
+                  },
+                ]}
               >
-                ⚠️ 주의사항
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={newConversation}
-              disabled={!turns.length || awaitingConsent}
-              accessibilityRole="button"
-              accessibilityLabel="새 대화 시작"
-              accessibilityState={{
-                disabled: !turns.length || awaitingConsent,
-              }}
-              style={[
-                styles.newChat,
-                {
-                  borderColor: palette.border,
-                  backgroundColor: palette.cardBg,
-                  opacity: turns.length ? 1 : 0.45,
-                },
-              ]}
-            >
-              <Text style={[styles.linkText, { color: palette.text }]}>
-                ＋ 새 대화
-              </Text>
-            </Pressable>
+                <Text style={[styles.linkText, { color: palette.text }]}>
+                  ＋ 새 대화
+                </Text>
+              </GlassButton>
+            )}
           </View>
         </View>
 
+        {loadStatus !== 'ready' && (
+          <GlassButton
+            disabled={loadStatus === 'loading'}
+            onPress={() => void session.load()}
+            style={styles.status}
+          >
+            <Text style={{ color: palette.text }}>
+              {loadStatus === 'loading'
+                ? '대화 기록을 여는 중…'
+                : '대화 기록을 열지 못했습니다. 다시 시도'}
+            </Text>
+          </GlassButton>
+        )}
+        {history.saveError && (
+          <GlassButton
+            onPress={() => void session.flush()}
+            style={styles.status}
+          >
+            <Text style={{ color: palette.text }}>
+              대화를 저장하지 못했습니다. 저장 다시 시도
+            </Text>
+          </GlassButton>
+        )}
         {/* Scrollable Chat / Welcome Area */}
         <ScrollView
           ref={scroll}
@@ -468,10 +535,15 @@ export function ChatScreen() {
           }}
         >
           {isEmpty ? (
-            <View style={styles.welcome}>
+            <Pressable
+              accessible={false}
+              onPressIn={() => ring.current?.pressIn()}
+              onPressOut={() => ring.current?.pressOut()}
+              style={styles.welcome}
+            >
               {/* Web Parity Brand Hero */}
               <View style={styles.heroTextContainer}>
-                <RingLogo palette={palette} size={105} />
+                <RingLogo ref={ring} size={88} />
                 <Text
                   style={[styles.webTitle, { color: palette.text }]}
                   accessibilityRole="header"
@@ -484,16 +556,7 @@ export function ChatScreen() {
                   정통 장로교 개혁주의 입장에서 답변해 드립니다.
                 </Text>
               </View>
-
-              {/* Questions Cloud */}
-              <TheologyQuestionsCloud
-                key={age}
-                age={age}
-                palette={palette}
-                onSelect={send}
-                paused={awaitingConsent}
-              />
-            </View>
+            </Pressable>
           ) : (
             turns.map((turn, idx) => (
               <Answer
@@ -518,7 +581,7 @@ export function ChatScreen() {
 
         {/* Scroll to Latest Button */}
         {showLatest && turns.length > 0 && (
-          <Pressable
+          <GlassButton
             accessibilityRole="button"
             accessibilityLabel="최신 답변으로 이동"
             onPress={() => {
@@ -537,81 +600,51 @@ export function ChatScreen() {
             <Text style={[styles.linkText, { color: palette.text }]}>
               ↓ 최신 답변
             </Text>
-          </Pressable>
+          </GlassButton>
         )}
 
         {/* Bottom Composer Area */}
         <View style={styles.composerWrapper}>
-          {/* Top Notice Button on Empty Landing */}
-          {isEmpty && (
-            <View style={styles.topNoticeRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="AI 사용 시 주의사항 보기"
-                onPress={() => setIsNoticeOpen(true)}
-                style={[
-                  styles.noticeButtonHero,
-                  {
-                    backgroundColor: palette.cardBg,
-                    borderColor: palette.burgundy,
-                  },
-                ]}
-              >
-                <Text
-                  style={[styles.noticeHeroText, { color: palette.burgundy }]}
-                >
-                  ⚠️ AI 사용 시 주의사항
-                </Text>
-              </Pressable>
-            </View>
+          {history.privateMode && (
+            <Text style={{ color: palette.secondary }}>
+              임시 대화 · 이 대화는 기록에 저장되지 않습니다
+            </Text>
           )}
-
-          {/* ChatInputBar */}
           <ChatInputBar
+            key={history.selectedConversationId}
             value={draft}
             onChange={setDraft}
-            onSend={(img) => send(undefined, img)}
+            onSend={(img, accepted) => send(undefined, img, accepted)}
             onStop={() => session.stop()}
             isStreaming={busy}
             selectedAge={age}
-            onSelectAge={setAge}
+            onSelectAge={session.setAge}
             palette={palette}
           />
 
-          {/* Bottom Disclaimers & Notice Button */}
+          {/* 답변 안내 */}
           <View style={styles.disclaimerRow}>
             <Text style={[styles.disclaimerText, { color: palette.secondary }]}>
               OZic AI는 정통 개혁주의 신학 자료를 근거로 답변하지만 실수할 수
               있습니다. 중요한 내용은 목회자와 상담해 주시기 바랍니다.
             </Text>
-            {!isEmpty && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="AI 사용 시 주의사항"
-                onPress={() => setIsNoticeOpen(true)}
-                style={[
-                  styles.smallNoticeBtn,
-                  {
-                    backgroundColor: palette.cardBg,
-                    borderColor: palette.burgundy,
-                  },
-                ]}
-              >
-                <Text
-                  style={[styles.smallNoticeText, { color: palette.burgundy }]}
-                >
-                  ⚠️ 주의사항
-                </Text>
-              </Pressable>
-            )}
           </View>
         </View>
 
         {/* AI Notice Modal */}
+        {historyOpen && (
+          <ChatHistory
+            visible
+            onClose={() => setHistoryOpen(false)}
+            onOpen={resetComposer}
+            state={history}
+            session={session}
+            palette={palette}
+          />
+        )}
         <AiNoticeModal
           visible={isNoticeOpen}
           onClose={() => setIsNoticeOpen(false)}
-          palette={palette}
         />
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -620,29 +653,37 @@ export function ChatScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  status: { padding: 10 },
   header: {
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  brand: {
-    fontSize: 20,
-    fontWeight: '900',
-    letterSpacing: -0.8,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
-  },
-  headerNoticeBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
+  historyMenu: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
+    borderColor: 'rgba(255,235,211,.38)',
+    backgroundColor: 'rgba(61,43,32,.64)',
+  },
+  menuLines: { width: 18, gap: 5 },
+  menuLine: {
+    width: 18,
+    height: 2.2,
+    borderRadius: 2,
+    backgroundColor: '#FFF6EA',
+  },
+  shortLine: { width: 12 },
+  headerNoticeBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 14,
+    borderWidth: 1.5,
   },
   headerNoticeText: {
     fontSize: 11,
@@ -670,19 +711,36 @@ const styles = StyleSheet.create({
     gap: 24,
   },
   welcomeContainer: {
-    justifyContent: 'center',
-    paddingVertical: 20,
+    padding: 0,
+    paddingBottom: 0,
+    maxWidth: '100%',
   },
   welcome: {
+    flexGrow: 1,
+    width: '100%',
+    justifyContent: 'center',
+    paddingVertical: 20,
     alignItems: 'center',
     gap: 20,
-    paddingHorizontal: 8,
+    paddingHorizontal: 24,
   },
   heroTextContainer: {
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 12,
     marginBottom: 8,
+  },
+  versionBadgeHero: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 4,
+  },
+  versionTextHero: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.2,
   },
   heroBrandRow: {
     flexDirection: 'row',
@@ -735,10 +793,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
   },
-  editBtn: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
   turn: { gap: 16 },
   answer: { gap: 10 },
   answerHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -754,17 +808,46 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 4,
   },
-  actionChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: 1,
+  textAction: {
+    minHeight: 40,
+    minWidth: 44,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  actionPressed: { opacity: 0.6 },
   actionBtnText: {
     fontSize: 12,
     fontWeight: '600',
   },
-  notebook: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 4 },
+  notebooks: {
+    marginTop: 12,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 10,
+  },
+  notebook: {
+    borderWidth: 2,
+    borderRadius: 16,
+    borderColor: 'rgba(96,165,250,0.4)',
+    overflow: 'hidden',
+  },
+  notebookRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 12,
+  },
+  notebookContent: { flex: 1, minWidth: 0, gap: 4 },
+  notebookIcon: {
+    backgroundColor: 'rgba(59,130,246,0.12)',
+    padding: 10,
+    borderRadius: 12,
+  },
+  notebookLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
+  notebookDescription: { fontSize: 13, lineHeight: 20 },
+  notebookLink: { fontSize: 13, lineHeight: 20, fontWeight: '700' },
   latest: {
     alignSelf: 'center',
     paddingHorizontal: 14,
@@ -781,21 +864,6 @@ const styles = StyleSheet.create({
     maxWidth: 760,
     alignSelf: 'center',
   },
-  topNoticeRow: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  noticeButtonHero: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  noticeHeroText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
   disclaimerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -808,45 +876,9 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     flex: 1,
   },
-  smallNoticeBtn: {
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  smallNoticeText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-  },
-  bgGlowContainer: {
+  landingBackground: {
     ...StyleSheet.absoluteFill,
-    overflow: 'hidden',
-  },
-  topGlow: {
-    position: 'absolute',
-    top: -70,
-    left: '50%',
-    marginLeft: -260,
-    width: 520,
-    height: 400,
-    borderRadius: 260,
-  },
-  midGlow: {
-    position: 'absolute',
-    top: '28%',
-    left: -120,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: 'rgba(234, 208, 185, 0.06)',
-  },
-  bottomGlow: {
-    position: 'absolute',
-    bottom: 60,
-    right: -120,
-    width: 300,
-    height: 300,
-    borderRadius: 150,
-    backgroundColor: 'rgba(158, 111, 72, 0.08)',
+    backgroundImage:
+      'radial-gradient(ellipse at 50% 40%, #98795c 0%, #87684b 19%, #694c32 38%, #49321f 57%, #322216 76%, #2b1d13 92%)',
   },
 });

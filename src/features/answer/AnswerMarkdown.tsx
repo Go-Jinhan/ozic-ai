@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import {
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -52,6 +53,45 @@ export function AnswerMarkdown({
               {node.text}
             </Text>
           );
+        case 'image':
+          return (
+            <Image
+              key={index}
+              accessibilityLabel={node.alt}
+              source={
+                node.url ===
+                'https://www.reformedchurch.or.kr/images/youtube.svg'
+                  ? require('../../../assets/source-logos/youtube.png')
+                  : node.url ===
+                      'https://www.reformedchurch.or.kr/images/naver-cafe.jpeg'
+                    ? require('../../../assets/source-logos/naver-cafe.jpeg')
+                    : { uri: node.url }
+              }
+              style={{ width: 22, height: 22 }}
+              resizeMode="contain"
+            />
+          );
+        case 'highlight':
+        case 'emphasis':
+          return (
+            <Text
+              key={index}
+              style={
+                node.type === 'highlight'
+                  ? {
+                      backgroundColor: palette.chipBg,
+                      color:
+                        palette === colors.dark
+                          ? '#fde68a'
+                          : palette.accentDark,
+                      fontWeight: '600',
+                    }
+                  : { fontStyle: 'italic' }
+              }
+            >
+              {inline(node.children, insideLink)}
+            </Text>
+          );
         case 'strong':
           return (
             <Text key={index} style={styles.strong}>
@@ -90,7 +130,7 @@ export function AnswerMarkdown({
                 style={[
                   styles.citation,
                   { color: palette.accent },
-                  active && styles.link,
+                  { backgroundColor: palette.chipBg },
                 ]}
               >
                 {`[${number}]`}
@@ -121,24 +161,84 @@ export function AnswerMarkdown({
     switch (block.type) {
       case 'paragraph':
         return body(block.content, key);
-      case 'heading':
+      case 'heading': {
+        const first = block.content[0];
+        const number =
+          block.level === 3 && first?.type === 'text'
+            ? /^(\d+)[.)]?\s+/.exec(first.text)
+            : null;
+        const content =
+          number && first?.type === 'text'
+            ? [
+                { ...first, text: first.text.slice(number[0].length) },
+                ...block.content.slice(1),
+              ]
+            : block.content;
         return (
-          <Text
+          <View
             key={key}
-            selectable
-            accessibilityRole="header"
             style={[
-              styles.heading,
-              {
-                color: palette.text,
-                fontSize: 26 - block.level * 2,
-                lineHeight: 36 - block.level * 2,
+              styles.headingRow,
+              block.level === 1 && {
+                borderBottomWidth: 2,
+                borderColor: palette.cardBorder,
+                paddingBottom: 9,
               },
             ]}
           >
-            {inline(block.content)}
-          </Text>
+            {block.level === 2 && (
+              <View
+                style={[styles.headingBar, { backgroundColor: palette.accent }]}
+              />
+            )}
+            {block.level === 3 &&
+              (number ? (
+                <View
+                  style={[
+                    styles.numberBadge,
+                    {
+                      backgroundColor: palette.chipBg,
+                      borderColor: palette.cardBorder,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[styles.numberText, { color: palette.accentDark }]}
+                  >
+                    {number[1]}
+                  </Text>
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.headingDash,
+                    { backgroundColor: palette.accent },
+                  ]}
+                />
+              ))}
+            {block.level === 4 && (
+              <View
+                style={[styles.diamond, { backgroundColor: palette.accent }]}
+              />
+            )}
+            <Text
+              selectable
+              accessibilityRole="header"
+              style={[
+                styles.heading,
+                {
+                  color: block.level === 4 ? palette.accentDark : palette.text,
+                  fontSize: 22 - block.level * 1.5,
+                  lineHeight: 32 - block.level * 1.5,
+                  fontWeight: block.level === 1 ? '900' : '700',
+                },
+              ]}
+            >
+              {inline(content)}
+            </Text>
+          </View>
         );
+      }
       case 'rule':
         return (
           <View
@@ -152,7 +252,7 @@ export function AnswerMarkdown({
             key={key}
             style={[
               styles.quote,
-              { borderColor: palette.accent, backgroundColor: palette.surface },
+              { borderColor: palette.accent, backgroundColor: palette.chipBg },
             ]}
           >
             {block.lines.map((line, index) => body(line, index))}
@@ -163,15 +263,27 @@ export function AnswerMarkdown({
           <View key={key} style={styles.list}>
             {block.items.map((item, index) => (
               <View key={index} style={styles.listRow}>
-                <Text
-                  style={[
-                    styles.body,
-                    styles.marker,
-                    { color: palette.accent },
-                  ]}
-                >
-                  {block.ordered ? `${index + 1}.` : '•'}
-                </Text>
+                {block.ordered ? (
+                  <View
+                    style={[
+                      styles.numberBadge,
+                      {
+                        backgroundColor: palette.chipBg,
+                        borderColor: palette.cardBorder,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[styles.numberText, { color: palette.accentDark }]}
+                    >
+                      {index + 1}
+                    </Text>
+                  </View>
+                ) : (
+                  <View
+                    style={[styles.bullet, { backgroundColor: palette.accent }]}
+                  />
+                )}
                 <View style={styles.listContent}>
                   {body(item.content, 'title')}
                   {item.lines.map((line, lineIndex) =>
@@ -208,7 +320,7 @@ export function AnswerMarkdown({
                         {
                           borderColor: palette.border,
                           backgroundColor:
-                            rowIndex === 0 ? palette.surface : undefined,
+                            rowIndex === 0 ? palette.chipBg : undefined,
                         },
                       ]}
                     >
@@ -217,7 +329,12 @@ export function AnswerMarkdown({
                         style={[
                           styles.body,
                           {
-                            color: palette.text,
+                            color:
+                              rowIndex === 0
+                                ? palette.accentDark
+                                : palette.text,
+                            fontSize: 14,
+                            lineHeight: 22,
                             textAlign: block.alignments[columnIndex],
                           },
                           rowIndex === 0 && styles.strong,
@@ -243,16 +360,54 @@ const styles = StyleSheet.create({
   body: { fontSize: 16, lineHeight: 27, flexShrink: 1 },
   strong: { fontWeight: '700' },
   code: { fontWeight: '700' },
-  heading: { fontWeight: '700', marginTop: 8, flexShrink: 1 },
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    marginTop: 8,
+  },
+  heading: { flexShrink: 1, letterSpacing: -0.45 },
+  headingBar: { width: 5, height: 21, borderRadius: 3 },
+  headingDash: { width: 13, height: 4, borderRadius: 2 },
+  diamond: {
+    width: 8,
+    height: 8,
+    marginHorizontal: 2,
+    transform: [{ rotate: '45deg' }],
+  },
+  numberBadge: {
+    minWidth: 22,
+    minHeight: 22,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+    marginTop: 2,
+  },
+  numberText: { fontSize: 12, fontWeight: '800' },
+  bullet: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 10,
+    marginHorizontal: 4,
+  },
   link: { textDecorationLine: 'underline' },
-  citation: { fontWeight: '700' },
+  citation: { fontSize: 12, fontWeight: '700' },
   rule: { borderTopWidth: StyleSheet.hairlineWidth, marginVertical: 8 },
-  quote: { borderLeftWidth: 3, padding: 12, gap: 6 },
+  quote: {
+    borderLeftWidth: 4,
+    borderTopRightRadius: 12,
+    borderBottomRightRadius: 12,
+    padding: 12,
+    gap: 6,
+  },
   list: { gap: 10 },
   listRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   marker: { minWidth: 20, flexShrink: 0 },
   listContent: { flex: 1, minWidth: 0, gap: 6 },
-  table: { borderWidth: 1, borderRadius: 8, flexGrow: 0 },
+  table: { overflow: 'hidden', borderWidth: 1, borderRadius: 12, flexGrow: 0 },
   tableRow: { flexDirection: 'row', alignItems: 'stretch' },
   cell: {
     width: 180,

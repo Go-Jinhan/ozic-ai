@@ -122,15 +122,15 @@ test('new modes preserve request limits and cannot bypass active stream ownershi
   );
 });
 
-test('six suggestions rotate one slot without duplicates, crossing whole decks in every mode', () => {
+test('five suggestions rotate one slot without duplicates, crossing whole decks in every mode', () => {
   for (const { id } of AGE_TIERS) {
     const pool = getQuestionsByAgeTier(id).map(({ question }) => question);
     let current = createQuestionSelection(id, () => 0.37);
     const seen = new Set(current.questions);
     for (let index = 0; index < pool.length * 3; index++) {
       const next = rotateQuestion(current, id, () => 0.37);
-      assert.equal(next.questions.length, 6);
-      assert.equal(new Set(next.questions).size, 6);
+      assert.equal(next.questions.length, 5);
+      assert.equal(new Set(next.questions).size, 5);
       assert.equal(
         next.questions.filter((q, i) => q !== current.questions[i]).length,
         1,
