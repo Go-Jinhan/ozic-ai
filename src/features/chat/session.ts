@@ -62,7 +62,9 @@ export class ChatSession {
     age: AgeTierId = 'general',
     image?: OzicAttachedImage | null,
   ): boolean {
-    const question = rawQuestion.trim() || (image ? '이 사진 속 내용을 분석하고 설명해 주세요.' : '');
+    const question =
+      rawQuestion.trim() ||
+      (image ? '이 사진 속 내용을 분석하고 설명해 주세요.' : '');
     if (this.active || !question || question.length > MAX_QUESTION_LENGTH)
       return false;
     if (!image) {
