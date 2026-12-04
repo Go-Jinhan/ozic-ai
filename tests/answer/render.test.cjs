@@ -22,16 +22,27 @@ const host = (name) =>
     );
   };
 const native = {
+  Platform: { OS: 'ios' },
   Text: host('Text'),
   View: host('View'),
   ScrollView: host('ScrollView'),
-  StyleSheet: { create: (styles) => styles, hairlineWidth: 1 },
+  Pressable: host('Pressable'),
+  StyleSheet: {
+    create: (styles) => styles,
+    flatten: (style) =>
+      Object.assign({}, ...[style].flat(Infinity).filter(Boolean)),
+    hairlineWidth: 1,
+  },
+  useWindowDimensions: () => ({ fontScale: 1 }),
   useColorScheme: () => scheme,
 };
 const originalLoad = Module._load;
 let AnswerMarkdown;
 try {
   Module._load = function (name, ...args) {
+    if (name === 'expo-linear-gradient')
+      return { LinearGradient: host('LinearGradient') };
+    if (name === './SourceLogo') return { SourceLogo: host('SourceLogo') };
     return name === 'react-native'
       ? native
       : originalLoad.call(this, name, ...args);
@@ -78,19 +89,22 @@ test('source taps use one-based original indexes; absent/invalid sources have no
     sources[1],
   ];
   render({
-    content: '[3, 1], [3] [2] [0] [9]',
+    content: '[3, 1], [3] 그리고 [3] [2] [0] [9]',
     sources: fixtures,
     onSourcePress: (n) => pressed.push(n),
   });
   const links = recorded.filter(
     ({ props }) => props.accessibilityRole === 'link',
   );
-  assert.equal(links.length, 3);
+  assert.ok(
+    recorded.some(
+      ({ props }) => props.accessibilityLabel === '인용 출처 3, 1 보기',
+    ),
+  );
+  assert.equal(links.length, 1);
   assert.equal(links[0].props.accessibilityLabel, '출처 3. 문서 fixture');
-  assert.equal(links[1].props.accessibilityLabel, '출처 1. 영상 fixture');
-  assert.deepEqual(pressed, []);
-  links.forEach(({ props }) => props.onPress());
-  assert.deepEqual(pressed, [3, 1, 3]);
+  links[0].props.onPress();
+  assert.deepEqual(pressed, [3]);
   render({ content: '[1]', sources: fixtures });
   assert.ok(!recorded.some(({ props }) => props.onPress));
 });
@@ -140,4 +154,17 @@ test('all streamed fixture prefixes execute the component without throwing', () 
     assert.doesNotThrow(() =>
       render({ content: content.slice(0, i), sources }),
     );
+});
+
+test('강조 내부 서식을 보존하고 네이티브 줄과 강조 양끝을 측정한다', () => {
+  const markup = render({ content: '앞 ==둥근 **강조**== 뒤' });
+  assert.ok(markup.includes('둥근 '));
+  assert.ok(markup.includes('강조'));
+  assert.equal(
+    recorded.filter(
+      (x) => x.props.collapsable === false && x.props.pointerEvents === 'none',
+    ).length,
+    2,
+  );
+  assert.ok(recorded.some((x) => x.props.onTextLayout));
 });

@@ -25,6 +25,7 @@ const host = (name) =>
 const native = Object.fromEntries(
   [
     'ActivityIndicator',
+    'Image',
     'KeyboardAvoidingView',
     'Pressable',
     'ScrollView',
@@ -34,12 +35,28 @@ const native = Object.fromEntries(
   ].map((name) => [name, host(name)]),
 );
 Object.assign(native, {
+  Animated: {
+    Value: class {
+      interpolate() {
+        return '0deg';
+      }
+    },
+    Text: native.Text,
+    Image: native.Image,
+  },
+  Easing: { linear: 'linear' },
   Alert: {
     alert: () =>
       assert.fail('Rendering must not show a network/consent dialog.'),
   },
   Platform: { OS: 'ios' },
-  StyleSheet: { create: (styles) => styles, hairlineWidth: 1 },
+  StyleSheet: {
+    create: (styles) => styles,
+    flatten: (style) =>
+      Object.assign({}, ...[style].flat(Infinity).filter(Boolean)),
+    hairlineWidth: 1,
+  },
+  useWindowDimensions: () => ({ fontScale: 1 }),
   useColorScheme: () => 'light',
 });
 
@@ -49,6 +66,9 @@ const originalLoad = Module._load;
 let answer;
 try {
   Module._load = function (name, ...args) {
+    if (name === 'expo-linear-gradient')
+      return { LinearGradient: host('LinearGradient') };
+    if (name === './SourceLogo') return { SourceLogo: host('SourceLogo') };
     return name === 'react-native'
       ? native
       : originalLoad.call(this, name, ...args);
@@ -58,6 +78,7 @@ try {
   Module._load = originalLoad;
 }
 const mocks = {
+  '../../../assets/ozic-answer-ring.png': 1,
   'expo-symbols': { SymbolView: host('SymbolView') },
   'expo-linear-gradient': { LinearGradient: host('LinearGradient') },
   'expo-clipboard': { setStringAsync: async () => true },
@@ -92,6 +113,11 @@ const mocks = {
   },
   './protocol': require(join(root, 'features/chat/protocol.js')),
   './request': { MAX_QUESTION_LENGTH: 10000 },
+  './session': {
+    turnImages: (turn) =>
+      turn.images?.length ? turn.images : turn.image ? [turn.image] : [],
+  },
+  './UpdateNoticeBanner': { UpdateNoticeBanner: () => null },
   './useChat': {
     useChat: () => ({
       turns,
@@ -145,7 +171,8 @@ const render = (turn) => {
 
 test('chat renders AI markdown and numbered source links using the real timestamp builder', () => {
   const html = render({
-    answer: '# 답변 제목\n**핵심** [2, 1]\n[문서](https://example.test/path)',
+    answer:
+      '# 답변 제목\n**핵심** [2] 또는 [1]\n[문서](https://example.test/path)',
   });
   assert.ok(html.includes('답변 제목'));
   assert.ok(!html.includes('**핵심**'));
@@ -157,7 +184,9 @@ test('chat renders AI markdown and numbered source links using the real timestam
     ),
   );
   const inlineLinks = rendered.filter(
-    ({ name, props }) => name === 'Text' && props.accessibilityRole === 'link',
+    ({ name, props }) =>
+      ['Text', 'Pressable'].includes(name) &&
+      props.accessibilityRole === 'link',
   );
   assert.deepEqual(opened, []);
   inlineLinks.forEach(({ props }) => props.onPress());
@@ -179,15 +208,14 @@ test('chat keeps P2 special cards on their original renderer', () => {
   assert.ok(
     !rendered.some(
       ({ name, props }) =>
-        name === 'Text' && props.accessibilityRole === 'link',
+        ['Text', 'Pressable'].includes(name) &&
+        props.accessibilityRole === 'link',
     ),
   );
 });
 
 test('empty/reset answers retain waiting UI and interrupted markdown retains its notice', () => {
-  assert.ok(
-    render({ status: 'streaming' }).includes('자료를 살펴보고 있어요…'),
-  );
+  assert.ok(render({ status: 'streaming' }).includes('자료 조사 중입니다...'));
   assert.ok(
     render({ status: 'cancelled' }).includes('아직 받은 답변이 없습니다.'),
   );
@@ -198,7 +226,7 @@ test('empty/reset answers retain waiting UI and interrupted markdown retains its
   });
   assert.ok(html.includes('받은 본문'));
   assert.ok(html.includes('중단 fixture'));
-  assert.ok(html.includes('질문을 입력창에 다시 넣기'));
+  assert.ok(html.includes('답변 이어받기'));
 });
 
 test('노트북 링크가 참고한 자료 앞에 표시된다', () => {
