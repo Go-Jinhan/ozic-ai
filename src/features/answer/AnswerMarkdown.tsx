@@ -149,7 +149,7 @@ export function AnswerMarkdown({
                   ? styles.emphasis
                   : [
                       styles.emphasis,
-                      { color: dark ? palette.accent : palette.accentDark },
+                      { color: dark ? '#D4A574' : palette.accentDark },
                     ]
               }
             >
