@@ -62,19 +62,15 @@ test('lists retain continuation text, indentation, blank-separated items and par
   assert.equal(blocks[2].items.length, 2);
 });
 
-test('mixed nested lists and transitions preserve order without losing items', () => {
-  const blocks = parse(
-    '1. 부모\n  - 자식\n  1. 번호 자식\n2. 다음 부모\n- 새 목록\n> 인용\n---\n끝',
-  );
+test('웹과 같이 목록 종류가 바뀌면 새 목록을 만들고 들여쓴 번호는 하위 글머리로 표시한다', () => {
+  const blocks = parse('1. 첫째\n  1. 하위\n- 설명\n2) 다음');
   assert.deepEqual(
-    blocks.map((b) => b.type),
-    ['list', 'list', 'quote', 'rule', 'paragraph'],
+    blocks.map((block) => block.ordered),
+    [true, false, true],
   );
-  assert.deepEqual(
-    blocks[0].items[0].children.map((b) => b.ordered),
-    [false, true],
-  );
-  assert.equal(text(blocks[0].items[1].content), '다음 부모');
+  const nested = blocks[0].items[0].children[0];
+  assert.equal(nested.ordered, false);
+  assert.equal(text(nested.items[0].content), '하위');
 });
 
 test('table alignment, inline citations, escaped/code pipes and partial rows', () => {
@@ -89,9 +85,9 @@ test('table alignment, inline citations, escaped/code pipes and partial rows', (
   assert.equal(extra.rows[0].length, 3);
 });
 
-test('unconfirmed or mismatched tables stay visible as text; quotes and rules flush', () => {
+test('unconfirmed tables stay visible and missing alignments default to left; quotes and rules flush', () => {
   assert.equal(parse('| A | B |')[0].type, 'paragraph');
-  assert.equal(parse('| A | B |\n| -- |')[0].type, 'paragraph');
+  assert.deepEqual(parse('| A | B |\n| -- |')[0].alignments, ['left', 'left']);
   const blocks = parse(
     '> 첫 인용\n> **두 번째** [1]\n\n본문\n***\n| A |\n| -- |\n| B |\n끝',
   );
@@ -148,6 +144,17 @@ test('code, escapes, explicit numeric links and bold citations do not overlap', 
     numbers: [2],
   });
   assert.equal(text(parseInline('앞<BR />   뒤')), '앞\n뒤');
+});
+
+test('표 셀 안의 하이라이트(== 및 =)를 파싱하고 수식은 건드리지 않는다', () => {
+  const table = parse(
+    '| 항목 | 설명 |\n|---|---|\n| ==핵심== | =단일= 값 |',
+  ).find((b) => b.type === 'table');
+  assert.equal(table.rows[1][0][0].type, 'highlight');
+  assert.equal(table.rows[1][1][0].type, 'highlight');
+  assert.equal(text(table.rows[1][1]), '단일 값');
+  assert.equal(parseInline('a = 1, b = 2')[0].type, 'text');
+  assert.equal(parseInline('x=1 y=2').length, 1);
 });
 
 test('웹 강조와 이미지 및 교회 내부 링크를 파싱한다', () => {
@@ -218,4 +225,15 @@ test('long answers and deeply indented input keep the ending without recursion o
   ).join('\n');
   assert.doesNotThrow(() => parse(nested));
   assert.match(JSON.stringify(parse(nested)), /항목 149/);
+});
+
+test('웹처럼 빈 줄을 사이에 둔 인용문에 강조와 출처를 유지한다', () => {
+  const blocks = parse('> ==핵심== [1]\n\n> 다음 인용\n\n본문');
+  assert.deepEqual(
+    blocks.map((block) => block.type),
+    ['quote', 'paragraph'],
+  );
+  assert.equal(blocks[0].lines.length, 2);
+  assert.equal(blocks[0].lines[0][0].type, 'highlight');
+  assert.deepEqual(blocks[0].lines[0].at(-1).numbers, [1]);
 });

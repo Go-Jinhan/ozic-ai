@@ -28,6 +28,7 @@ export type AnswerBlock =
 
 /** Structural subset: callers can pass the existing OzicSource[] unchanged. */
 export interface AnswerSource {
+  source?: string;
   title: string;
   url: string;
 }
@@ -64,7 +65,7 @@ export function parseInline(text: string, depth = 0): Inline[] {
   // Links precede citations so [1](url) remains an explicit link. Images and
   // unknown HTML are preserved literally; church-specific cards belong to P2.
   const pattern =
-    /\\([\\`*{}\[\]()#+\-.!>|])|`[^`\n]+`|==[^=\n]+==|\*\*[^*]+\*\*|\*(?!\*)[^*\n]+\*|OZic|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|\[\d+(?:,\s*\d+)*\](?!\()(?:\s*,\s*\[\d+(?:,\s*\d+)*\](?!\())*|<\/?br\s*\/?>/gi;
+    /\\([\\`*{}\[\]()#+\-.!>|])|`[^`\n]+`|==[^=\n]+==|(?<![=\w])=(?!=)[^=\s](?:[^=\n]*[^=\s])?=(?![=\w])|\*\*[^*]+\*\*|\*(?!\*)[^*\n]+\*|OZic|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|\[\d+(?:,\s*\d+)*\](?!\()(?:\s*,\s*\[\d+(?:,\s*\d+)*\](?!\())*|<\/?br\s*\/?>/gi;
   let cursor = 0;
   const appendText = (value: string) => {
     if (nodes.at(-1)?.type === 'break') value = value.replace(/^[ \t]+/, '');
@@ -85,9 +86,9 @@ export function parseInline(text: string, depth = 0): Inline[] {
         type: 'strong',
         children: parseInline(token.slice(2, -2), depth + 1),
       });
-    else if (token.startsWith('==') || token.startsWith('*')) {
-      const highlight = token.startsWith('==');
-      const trim = highlight ? 2 : 1;
+    else if (token.startsWith('=') || token.startsWith('*')) {
+      const highlight = token.startsWith('=');
+      const trim = token.startsWith('==') ? 2 : 1;
       nodes.push({
         type: highlight ? 'highlight' : 'emphasis',
         children: parseInline(token.slice(trim, -trim), depth + 1),
@@ -160,10 +161,13 @@ function tableAlignments(line: string): CellAlignment[] | undefined {
 export function parseAnswerMarkdown(content: string): AnswerBlock[] {
   const blocks: AnswerBlock[] = [];
   const lines = content.replace(/\r\n?/g, '\n').split('\n');
-  const lists: { block: ListBlock; indent: number }[] = [];
+  let list: ListBlock | undefined;
+  let baseIndent = 0;
+  let lastItem: ListItem | undefined;
   let pendingBlank = false;
   const endList = () => {
-    lists.length = 0;
+    list = undefined;
+    lastItem = undefined;
     pendingBlank = false;
   };
 
@@ -191,7 +195,7 @@ export function parseAnswerMarkdown(content: string): AnswerBlock[] {
     if (
       line.trim().startsWith('|') &&
       alignment &&
-      header.length === alignment.length
+      line.trim().includes('|', 1)
     ) {
       endList();
       const rows = [header];
@@ -220,10 +224,16 @@ export function parseAnswerMarkdown(content: string): AnswerBlock[] {
     if (quote) {
       endList();
       const quoted = [parseInline(quote[1])];
-      let next: RegExpMatchArray | null;
-      while ((next = (lines[i + 1] ?? '').match(/^\s*>\s?(.*)$/))) {
-        quoted.push(parseInline(next[1]));
-        i++;
+      let next = i + 1;
+      while (next < lines.length) {
+        if (!lines[next].trim()) {
+          next++;
+          continue;
+        }
+        const continuation = lines[next].match(/^\s*>\s?(.*)$/);
+        if (!continuation) break;
+        quoted.push(parseInline(continuation[1]));
+        i = next++;
       }
       blocks.push({ type: 'quote', lines: quoted });
       continue;
@@ -238,31 +248,30 @@ export function parseAnswerMarkdown(content: string): AnswerBlock[] {
     if (item) {
       const indent = item[1].replace(/\t/g, '  ').length;
       const ordered = /^\d/.test(item[2]);
-      while (lists.length && indent < lists[lists.length - 1].indent)
-        lists.pop();
-      let current = lists.at(-1);
-      if (current && indent >= current.indent + 2 && lists.length < 12) {
-        const child: ListBlock = { type: 'list', ordered, items: [] };
-        current.block.items[current.block.items.length - 1].children.push(
-          child,
-        );
-        lists.push({ block: child, indent });
-      } else if (!current || current.block.ordered !== ordered) {
-        if (current) lists.pop();
-        const block: ListBlock = { type: 'list', ordered, items: [] };
-        current = lists.at(-1);
-        if (current)
-          current.block.items[current.block.items.length - 1].children.push(
-            block,
-          );
-        else blocks.push(block);
-        lists.push({ block, indent });
-      }
-      lists[lists.length - 1].block.items.push({
+      const entry: ListItem = {
         content: parseInline(item[3].replace(/^#+\s*/, '')),
         lines: [],
         children: [],
-      });
+      };
+      if (!list || list.ordered !== ordered) {
+        list = { type: 'list', ordered, items: [] };
+        blocks.push(list);
+        baseIndent = indent;
+      }
+      if (indent >= baseIndent + 2) {
+        const parent = list.items[list.items.length - 1];
+        const nested = parent.children[0] ?? {
+          type: 'list',
+          ordered: false,
+          items: [],
+        };
+        if (!parent.children.length) parent.children.push(nested);
+        nested.items.push(entry);
+      } else {
+        baseIndent = Math.min(indent, baseIndent);
+        list.items.push(entry);
+      }
+      lastItem = entry;
       pendingBlank = false;
       continue;
     }
@@ -270,11 +279,8 @@ export function parseAnswerMarkdown(content: string): AnswerBlock[] {
       pendingBlank = true;
       continue;
     }
-    const current = lists.at(-1)?.block;
-    if (current && !pendingBlank) {
-      current.items[current.items.length - 1].lines.push(
-        parseInline(line.trim()),
-      );
+    if (lastItem && !pendingBlank) {
+      lastItem.lines.push(parseInline(line.trim()));
       continue;
     }
     endList();
