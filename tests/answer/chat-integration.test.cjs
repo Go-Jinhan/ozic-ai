@@ -215,7 +215,7 @@ test('chat keeps P2 special cards on their original renderer', () => {
 });
 
 test('empty/reset answers retain waiting UI and interrupted markdown retains its notice', () => {
-  assert.ok(render({ status: 'streaming' }).includes('자료 조사 중입니다...'));
+  assert.ok(render({ status: 'streaming' }).includes('자료를 살펴보고 있어요…'));
   assert.ok(
     render({ status: 'cancelled' }).includes('아직 받은 답변이 없습니다.'),
   );
@@ -226,7 +226,7 @@ test('empty/reset answers retain waiting UI and interrupted markdown retains its
   });
   assert.ok(html.includes('받은 본문'));
   assert.ok(html.includes('중단 fixture'));
-  assert.ok(html.includes('답변 이어받기'));
+  assert.ok(html.includes('질문을 입력창에 다시 넣기'));
 });
 
 test('노트북 링크가 참고한 자료 앞에 표시된다', () => {
