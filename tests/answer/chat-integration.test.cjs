@@ -215,7 +215,9 @@ test('chat keeps P2 special cards on their original renderer', () => {
 });
 
 test('empty/reset answers retain waiting UI and interrupted markdown retains its notice', () => {
-  assert.ok(render({ status: 'streaming' }).includes('자료를 살펴보고 있어요…'));
+  assert.ok(
+    render({ status: 'streaming' }).includes('자료를 살펴보고 있어요…'),
+  );
   assert.ok(
     render({ status: 'cancelled' }).includes('아직 받은 답변이 없습니다.'),
   );
