@@ -40,8 +40,18 @@ export function useChat() {
   );
   useEffect(() => {
     void session.load();
+    let suspendedId: string | null = null;
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') session.suspend();
+      if (state !== 'active') {
+        suspendedId = session.getSnapshot().activeId ?? suspendedId;
+        session.suspend();
+        return;
+      }
+      const last = session.getSnapshot().turns.at(-1);
+      if (last && last.id === suspendedId && last.status === 'interrupted') {
+        session.regenerate(last.id, last.age, true);
+      }
+      suspendedId = null;
     });
     return () => {
       subscription.remove();

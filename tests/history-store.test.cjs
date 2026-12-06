@@ -129,7 +129,7 @@ test('new conversation preserves history; reopening restores age, IDs, context a
   assert.equal(restored.requests.length, 0);
 });
 
-test('saved streaming restores partial content as interrupted and never joins completed context', async () => {
+test('복원한 부분 답변은 중단 상태를 보존하고 웹처럼 다음 질문의 문맥에 포함된다', async () => {
   const { store, requests, storage } = setup();
   await store.load();
   store.send('중단될 질문');
@@ -144,7 +144,10 @@ test('saved streaming restores partial content as interrupted and never joins co
   assert.deepEqual(turn.sources, [source]);
   assert.equal(restored.requests.length, 0);
   restored.store.send('새 질문');
-  assert.equal(restored.requests[0].messages.length, 1);
+  assert.deepEqual(
+    restored.requests[0].messages.map((m) => m.content),
+    ['중단될 질문', '일부 🙏', '새 질문'],
+  );
   restored.store.suspend();
   store.suspend();
   await Promise.all([store.flush(), restored.store.flush()]);

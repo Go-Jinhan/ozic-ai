@@ -1,6 +1,8 @@
 import type { OzicMessage } from './types';
 
 export const MAX_QUESTION_LENGTH = 10000;
+export const MAX_IMAGES = 10;
+type RequestImage = { data: string; mimeType: string };
 const MAX_REQUEST_BYTES = 3 * 1024 * 1024;
 const MAX_CONTENT_LENGTH = 20000;
 const OMITTED_HISTORY_PREFIX = '[이전 답변 앞부분 생략]\n';
@@ -9,8 +11,13 @@ const OMITTED_HISTORY_PREFIX = '[이전 답변 앞부분 생략]\n';
 export function prepareRequest(
   messages: OzicMessage[],
   sessionId: string,
-  image?: { data: string; mimeType: string },
+  attached?: RequestImage | RequestImage[],
 ): string {
+  const images = (
+    Array.isArray(attached) ? attached : attached ? [attached] : []
+  )
+    .slice(0, MAX_IMAGES)
+    .map(({ data, mimeType }) => ({ data, mimeType }));
   const prepared = messages.slice(-10).map((message) =>
     message.role === 'model' && message.content.length > MAX_CONTENT_LENGTH
       ? {
@@ -27,7 +34,7 @@ export function prepareRequest(
     JSON.stringify({
       messages: prepared,
       sessionId,
-      ...(image ? { image } : {}),
+      ...(images.length ? { image: images[0], images } : {}),
     });
   const bytes = () => new TextEncoder().encode(serialize()).byteLength;
   while (prepared.length > 1 && bytes() > Math.floor(MAX_REQUEST_BYTES * 0.9))

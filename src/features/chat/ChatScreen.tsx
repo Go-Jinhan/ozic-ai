@@ -1,11 +1,13 @@
 import { GlassButton } from '@/components/GlassButton';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
 import * as Clipboard from 'expo-clipboard';
 import {
   ActivityIndicator,
+  Animated,
   Alert,
+  Easing,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -31,18 +33,107 @@ import { findPreset } from './content/selection';
 import { PresetAnswer } from './PresetAnswer';
 import { GEMINI_NOTEBOOKS_DATA } from './notebooks';
 import { buildSourceLink, safeExternalUrl } from './protocol';
-import type { ChatTurn } from './session';
+import { turnImages, type ChatTurn } from './session';
+import type { OzicAttachedImage } from './types';
 import { useChat } from './useChat';
-import { ChatInputBar, type AppAttachedImage } from './ChatInputBar';
+import { ChatInputBar } from './ChatInputBar';
+import { UpdateNoticeBanner } from './UpdateNoticeBanner';
 import { AiNoticeModal } from './AiNoticeModal';
 import { SourceCardsList } from './SourceCardsList';
 
 type Palette = typeof colors.light | typeof colors.dark;
 
+const LOADING_MESSAGES = [
+  '자료 조사 중입니다...',
+  '관련 설교와 문서를 분석하는 중...',
+  '더 좋은 답변을 위해 생각 중입니다...',
+  '조금만 기다려주세요...',
+  '답변 내용을 정돈하고 있습니다...',
+  '이제 곧 답변이 나옵니다...',
+];
+
+function WaitingMessage({ palette }: { palette: Palette }) {
+  const [index, setIndex] = useState(0);
+  const [opacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    let mounted = true;
+    const timer = setInterval(() => {
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (!mounted || !finished) return;
+        setIndex((previous) => (previous + 1) % LOADING_MESSAGES.length);
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        }).start();
+      });
+    }, 2500);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+      opacity.stopAnimation();
+    };
+  }, [opacity]);
+  return (
+    <Animated.Text
+      style={[styles.waitingMessage, { color: palette.secondary, opacity }]}
+    >
+      {LOADING_MESSAGES[index]}
+    </Animated.Text>
+  );
+}
+
+function SpinningLogo({ spinning }: { spinning: boolean }) {
+  const [rotation] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!spinning) return;
+    // 한 바퀴를 10초에 천천히 돌린다. 멈출 때는 현재 각도에서 정지한다.
+    const loop = Animated.loop(
+      Animated.timing(rotation, {
+        toValue: 1,
+        duration: 10000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      rotation.stopAnimation();
+      rotation.setValue(0);
+    };
+  }, [rotation, spinning]);
+  return (
+    <Animated.Image
+      accessible={false}
+      source={require('../../../assets/ozic-answer-ring.png')}
+      style={[
+        styles.answerLogo,
+        {
+          transform: [
+            {
+              rotate: rotation.interpolate({
+                inputRange: [0, 1],
+                outputRange: ['0deg', '360deg'],
+              }),
+            },
+          ],
+        },
+      ]}
+    />
+  );
+}
+
 function Answer({
   turn,
   palette,
   onRetry,
+  onResume,
+  onExpandSources,
   onEdit,
   onRegenerate,
   canRegenerate,
@@ -51,6 +142,8 @@ function Answer({
   turn: ChatTurn;
   palette: Palette;
   onRetry: () => void;
+  onResume?: () => void;
+  onExpandSources: () => void;
   onEdit?: (newQuestion: string) => void;
   onRegenerate?: () => void;
   canRegenerate?: boolean;
@@ -77,30 +170,73 @@ function Answer({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const actions =
+    turn.status !== 'streaming' && turn.answer ? (
+      <View style={styles.actionRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="답변 복사"
+          onPress={copyAnswer}
+          style={({ pressed }) => [
+            styles.textAction,
+            pressed && styles.actionPressed,
+          ]}
+        >
+          <Text style={[styles.actionBtnText, { color: palette.secondary }]}>
+            {copied ? '복사됨' : '복사'}
+          </Text>
+        </Pressable>
+        {canRegenerate && isLast && onRegenerate && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="답변 다시 생성"
+            onPress={onRegenerate}
+            style={({ pressed }) => [
+              styles.textAction,
+              pressed && styles.actionPressed,
+            ]}
+          >
+            <Text style={[styles.actionBtnText, { color: palette.secondary }]}>
+              다시 생성
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    ) : null;
   return (
     <View style={styles.turn}>
       {/* User Question Bubble */}
       <View style={styles.questionWrapper}>
-        {turn.image && (
-          <View
-            style={[
-              styles.questionImageWrap,
-              {
-                borderColor: palette.cardBorder,
-                backgroundColor: palette.cardBg,
-              },
-            ]}
-          >
-            <Image
-              source={{
-                uri:
-                  turn.image.uri ||
-                  `data:${turn.image.mimeType};base64,${turn.image.data}`,
-              }}
-              style={styles.questionImage}
-              resizeMode="contain"
-              accessibilityLabel="질문 첨부 사진"
-            />
+        {turnImages(turn).length > 0 && (
+          <View style={styles.questionImages}>
+            {turnImages(turn).map((image, index, all) => (
+              <View
+                key={`${image.uri ?? 'image'}-${index}`}
+                style={[
+                  styles.questionImageWrap,
+                  all.length > 1 && styles.questionImageWrapMulti,
+                  {
+                    borderColor: palette.cardBorder,
+                    backgroundColor: palette.cardBg,
+                  },
+                ]}
+              >
+                <Image
+                  source={{
+                    uri:
+                      image.uri ||
+                      `data:${image.mimeType};base64,${image.data}`,
+                  }}
+                  style={
+                    all.length > 1
+                      ? styles.questionImageMulti
+                      : styles.questionImage
+                  }
+                  resizeMode={all.length > 1 ? 'cover' : 'contain'}
+                  accessibilityLabel={`질문 첨부 사진 ${index + 1}`}
+                />
+              </View>
+            ))}
           </View>
         )}
         {Boolean(turn.question?.trim()) && (
@@ -138,6 +274,7 @@ function Answer({
       {/* Model Answer Bubble */}
       <View style={styles.answer}>
         <View style={styles.answerHeading}>
+          <SpinningLogo spinning={turn.status === 'streaming'} />
           <Text style={[styles.answerName, { color: palette.secondary }]}>
             오직 AI
           </Text>
@@ -154,6 +291,7 @@ function Answer({
           <PresetAnswer content={turn.answer} palette={palette} />
         ) : turn.answer ? (
           <AnswerMarkdown
+            onCopyCode={Clipboard.setStringAsync}
             content={turn.answer}
             sources={turn.sources}
             palette={palette}
@@ -162,11 +300,11 @@ function Answer({
             }
             onLinkPress={(url) => openExternalLink(() => safeExternalUrl(url))}
           />
+        ) : turn.status === 'streaming' ? (
+          <WaitingMessage palette={palette} />
         ) : (
           <Text selectable style={[styles.body, { color: palette.text }]}>
-            {turn.status === 'streaming'
-              ? '자료를 살펴보고 있어요…'
-              : '아직 받은 답변이 없습니다.'}
+            아직 받은 답변이 없습니다.
           </Text>
         )}
 
@@ -181,11 +319,11 @@ function Answer({
             </Text>
             <GlassButton
               accessibilityRole="button"
-              onPress={onRetry}
+              onPress={onResume ?? onRetry}
               style={styles.retry}
             >
               <Text style={[styles.linkText, { color: palette.text }]}>
-                질문을 입력창에 다시 넣기
+                {onResume ? '답변 이어받기' : '질문을 입력창에 다시 넣기'}
               </Text>
             </GlassButton>
           </View>
@@ -268,48 +406,17 @@ function Answer({
           </View>
         ) : null}
 
-        {/* Source Cards List */}
-        {turn.sources.length > 0 && (
-          <SourceCardsList sources={turn.sources} palette={palette} />
+        {turn.sources.length ? (
+          <SourceCardsList
+            sources={turn.sources}
+            palette={palette}
+            isStreaming={turn.status === 'streaming'}
+            actions={actions}
+            onExpand={onExpandSources}
+          />
+        ) : (
+          actions
         )}
-
-        {/* Action Row: Copy & Regenerate */}
-        {turn.status !== 'streaming' && turn.answer ? (
-          <View style={styles.actionRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="답변 복사"
-              onPress={copyAnswer}
-              style={({ pressed }) => [
-                styles.textAction,
-                pressed && styles.actionPressed,
-              ]}
-            >
-              <Text
-                style={[styles.actionBtnText, { color: palette.secondary }]}
-              >
-                {copied ? '복사됨' : '복사'}
-              </Text>
-            </Pressable>
-            {canRegenerate && isLast && onRegenerate && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="답변 다시 생성"
-                onPress={onRegenerate}
-                style={({ pressed }) => [
-                  styles.textAction,
-                  pressed && styles.actionPressed,
-                ]}
-              >
-                <Text
-                  style={[styles.actionBtnText, { color: palette.secondary }]}
-                >
-                  다시 생성
-                </Text>
-              </Pressable>
-            )}
-          </View>
-        ) : null}
       </View>
     </View>
   );
@@ -323,6 +430,7 @@ export function ChatScreen() {
   const ready = loadStatus === 'ready' && !deleting;
   const [historyOpen, setHistoryOpen] = useState(false);
   const [draft, setDraft] = useState('');
+  const [editingId, setEditingId] = useState<string | undefined>();
   const [isNoticeOpen, setIsNoticeOpen] = useState(false);
   const [awaitingConsent, setAwaitingConsent] = useState(false);
   const [consented, setConsented] = useState(false);
@@ -333,32 +441,12 @@ export function ChatScreen() {
   const followBottom = useRef(true);
   const busy = activeId !== null;
 
-  const send = (
-    selectedQuestion?: string,
-    attachedImage?: AppAttachedImage | null,
-    onAccepted?: () => void,
-  ) => {
-    const question = selectedQuestion ?? draft;
-    if (
-      !ready ||
-      (!question.trim() && !attachedImage) ||
-      busy ||
-      consentPending.current
-    )
-      return;
-    const submit = () => {
-      if (session.send(question, age, attachedImage)) {
-        onAccepted?.();
-        setDraft('');
-        followBottom.current = true;
-        setShowLatest(false);
-      }
-    };
-    if (consented || (!attachedImage && findPreset(question, age))) {
+  const withConsent = (submit: () => void, local = false) => {
+    if (!ready || busy || consentPending.current) return;
+    if (consented || local) {
       submit();
       return;
     }
-
     if (Platform.OS === 'web') {
       const ok = window.confirm(
         '질문 전송 안내\n\n질문과 대화 내용은 답변 생성을 위해 교회 서버와 외부 AI 서비스에 전달됩니다. 서버 설정에 따라 운영 로그로 보관될 수 있습니다. 개인정보는 입력하지 말아 주세요.',
@@ -405,9 +493,32 @@ export function ChatScreen() {
   };
 
   const resetComposer = () => {
+    setEditingId(undefined);
     setDraft('');
     followBottom.current = true;
     setShowLatest(false);
+  };
+  const send = (images: OzicAttachedImage[], accepted?: () => void) => {
+    if (!draft.trim() && !images.length) return;
+    withConsent(
+      () => {
+        if (session.send(draft, age, images, editingId)) {
+          accepted?.();
+          resetComposer();
+        }
+      },
+      !editingId && !images.length && !!findPreset(draft, age),
+    );
+  };
+  const regenerate = (turn: ChatTurn, resume = false) => {
+    if (turn.photoOnly && !turnImages(turn).length) {
+      Alert.alert(
+        '사진을 다시 첨부해 주세요',
+        '이 대화에 첨부했던 사진은 기기에 저장되지 않았습니다.',
+      );
+      return;
+    }
+    withConsent(() => session.regenerate(turn.id, age, resume));
   };
   const newConversation = () => {
     if (session.newConversation()) resetComposer();
@@ -494,6 +605,8 @@ export function ChatScreen() {
           </View>
         </View>
 
+        <UpdateNoticeBanner palette={palette} />
+
         {loadStatus !== 'ready' && (
           <GlassButton
             disabled={loadStatus === 'loading'}
@@ -517,91 +630,115 @@ export function ChatScreen() {
             </Text>
           </GlassButton>
         )}
-        {/* Scrollable Chat / Welcome Area */}
-        <ScrollView
-          ref={scroll}
-          style={styles.screen}
-          contentContainerStyle={[
-            styles.messages,
-            isEmpty && styles.welcomeContainer,
-          ]}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          onScroll={onScroll}
-          scrollEventThrottle={100}
-          onContentSizeChange={() => {
-            if (turns.length > 0 && followBottom.current)
-              scroll.current?.scrollToEnd({ animated: false });
-          }}
-        >
-          {isEmpty ? (
-            <Pressable
-              accessible={false}
-              onPressIn={() => ring.current?.pressIn()}
-              onPressOut={() => ring.current?.pressOut()}
-              style={styles.welcome}
-            >
-              {/* Web Parity Brand Hero */}
-              <View style={styles.heroTextContainer}>
-                <RingLogo ref={ring} size={88} />
-                <Text
-                  style={[styles.webTitle, { color: palette.text }]}
-                  accessibilityRole="header"
-                >
-                  OZic AI
-                </Text>
-                <Text
-                  style={[styles.webDescription, { color: palette.secondary }]}
-                >
-                  정통 장로교 개혁주의 입장에서 답변해 드립니다.
-                </Text>
-              </View>
-            </Pressable>
-          ) : (
-            turns.map((turn, idx) => (
-              <Answer
-                key={turn.id}
-                turn={turn}
-                palette={palette}
-                onRetry={() => {
-                  setDraft(turn.question);
-                }}
-                onEdit={(newQuestion) => {
-                  setDraft(newQuestion);
-                }}
-                canRegenerate={!busy}
-                isLast={idx === turns.length - 1}
-                onRegenerate={() => {
-                  session.regenerate(turn.id, age);
-                }}
-              />
-            ))
-          )}
-        </ScrollView>
-
-        {/* Scroll to Latest Button */}
-        {showLatest && turns.length > 0 && (
-          <GlassButton
-            accessibilityRole="button"
-            accessibilityLabel="최신 답변으로 이동"
-            onPress={() => {
-              followBottom.current = true;
-              setShowLatest(false);
-              scroll.current?.scrollToEnd({ animated: true });
-            }}
-            style={[
-              styles.latest,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.cardBorder,
-              },
+        <View style={styles.screen}>
+          <ScrollView
+            ref={scroll}
+            style={styles.screen}
+            contentContainerStyle={[
+              styles.messages,
+              isEmpty && styles.welcomeContainer,
             ]}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            onScroll={onScroll}
+            scrollEventThrottle={100}
+            onContentSizeChange={() => {
+              if (turns.length > 0 && followBottom.current)
+                scroll.current?.scrollToEnd({ animated: false });
+            }}
           >
-            <Text style={[styles.linkText, { color: palette.text }]}>
-              ↓ 최신 답변
-            </Text>
-          </GlassButton>
-        )}
+            {isEmpty ? (
+              <Pressable
+                accessible={false}
+                onPressIn={() => ring.current?.pressIn()}
+                onPressOut={() => ring.current?.pressOut()}
+                style={styles.welcome}
+              >
+                {/* Web Parity Brand Hero */}
+                <View style={styles.heroTextContainer}>
+                  <RingLogo ref={ring} size={88} />
+                  <Text
+                    style={[styles.webTitle, { color: palette.text }]}
+                    accessibilityRole="header"
+                  >
+                    OZic AI
+                  </Text>
+                  <Text
+                    style={[
+                      styles.webDescription,
+                      { color: palette.secondary },
+                    ]}
+                  >
+                    성경, 신학, 신앙, 교리 무엇이 궁금하신가요?
+                  </Text>
+                </View>
+              </Pressable>
+            ) : (
+              turns.map((turn, idx) => (
+                <Answer
+                  key={turn.id}
+                  turn={turn}
+                  palette={palette}
+                  onExpandSources={() => {
+                    followBottom.current = false;
+                  }}
+                  onRetry={() => {
+                    setEditingId(undefined);
+                    setDraft(turn.question);
+                  }}
+                  onResume={
+                    !busy &&
+                    idx === turns.length - 1 &&
+                    turn.status === 'interrupted'
+                      ? () => regenerate(turn, true)
+                      : undefined
+                  }
+                  onEdit={
+                    busy
+                      ? undefined
+                      : (newQuestion) => {
+                          setEditingId(turn.id);
+                          setDraft(newQuestion);
+                        }
+                  }
+                  canRegenerate={!busy}
+                  isLast={idx === turns.length - 1}
+                  onRegenerate={() => {
+                    regenerate(turn);
+                  }}
+                />
+              ))
+            )}
+          </ScrollView>
+
+          {/* Scroll to Latest Button */}
+          {showLatest && turns.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="최신 답변으로 이동"
+              hitSlop={5}
+              onPress={() => {
+                followBottom.current = true;
+                setShowLatest(false);
+                scroll.current?.scrollToEnd({ animated: true });
+              }}
+              style={({ pressed }) => [
+                styles.latest,
+                pressed && styles.actionPressed,
+              ]}
+            >
+              <SymbolView
+                name={{
+                  ios: 'arrow.down',
+                  android: 'arrow_downward',
+                  web: 'arrow_downward',
+                }}
+                size={17}
+                tintColor="#DECAB7"
+              />
+            </Pressable>
+          )}
+        </View>
 
         {/* Bottom Composer Area */}
         <View style={styles.composerWrapper}>
@@ -610,11 +747,18 @@ export function ChatScreen() {
               임시 대화 · 이 대화는 기록에 저장되지 않습니다
             </Text>
           )}
+          {editingId && (
+            <Pressable accessibilityRole="button" onPress={resetComposer}>
+              <Text style={[styles.meta, { color: palette.secondary }]}>
+                이전 질문 수정 중 · 취소
+              </Text>
+            </Pressable>
+          )}
           <ChatInputBar
             key={history.selectedConversationId}
             value={draft}
             onChange={setDraft}
-            onSend={(img, accepted) => send(undefined, img, accepted)}
+            onSend={send}
             onStop={() => session.stop()}
             isStreaming={busy}
             selectedAge={age}
@@ -625,8 +769,9 @@ export function ChatScreen() {
           {/* 답변 안내 */}
           <View style={styles.disclaimerRow}>
             <Text style={[styles.disclaimerText, { color: palette.secondary }]}>
-              OZic AI는 정통 개혁주의 신학 자료를 근거로 답변하지만 실수할 수
-              있습니다. 중요한 내용은 목회자와 상담해 주시기 바랍니다.
+              OZic AI는 정통 장로교 개혁주의 신학 자료를 바탕으로 답변하지만,
+              AI의 답변에는 오류가 있을 수 있습니다. 중요한 내용은 목회자와
+              상담해 주세요.
             </Text>
           </View>
         </View>
@@ -769,7 +914,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '500',
     maxWidth: 320,
-    marginTop: 2,
   },
   questionWrapper: {
     alignSelf: 'flex-end',
@@ -783,9 +927,21 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     maxWidth: 260,
   },
+  questionImages: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 6,
+    maxWidth: 260,
+  },
+  questionImageWrapMulti: { maxWidth: 126 },
   questionImage: {
     width: 240,
     height: 180,
+  },
+  questionImageMulti: {
+    width: 126,
+    height: 126,
   },
   question: {
     paddingHorizontal: 16,
@@ -796,6 +952,8 @@ const styles = StyleSheet.create({
   turn: { gap: 16 },
   answer: { gap: 10 },
   answerHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  answerLogo: { width: 22, height: 22 },
+  waitingMessage: { fontSize: 13.5, lineHeight: 20, fontWeight: '500' },
   answerName: { fontSize: 13.5, fontWeight: '700' },
   body: { fontSize: 15.5, lineHeight: 24 },
   notice: { borderLeftWidth: 3, paddingLeft: 12, gap: 8 },
@@ -849,12 +1007,17 @@ const styles = StyleSheet.create({
   notebookDescription: { fontSize: 13, lineHeight: 20 },
   notebookLink: { fontSize: 13, lineHeight: 20, fontWeight: '700' },
   latest: {
+    position: 'absolute',
+    bottom: 8,
     alignSelf: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderRadius: 20,
-    marginBottom: 8,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1.25,
+    borderColor: '#8E725D',
+    backgroundColor: '#4D3420',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   composerWrapper: {
     paddingHorizontal: 14,

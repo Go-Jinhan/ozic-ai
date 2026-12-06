@@ -50,10 +50,10 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        image: './assets/splash-icon.png',
-        imageWidth: 200,
+        image: './assets/ozic-answer-ring.png',
+        imageWidth: 138,
         resizeMode: 'contain',
-        backgroundColor: '#302016',
+        backgroundColor: '#432D20',
       },
     ],
     [

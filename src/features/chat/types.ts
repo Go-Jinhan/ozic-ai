@@ -13,6 +13,7 @@ export interface OzicMessage {
   role: OzicRole;
   content: string;
   image?: OzicAttachedImage;
+  images?: OzicAttachedImage[];
 }
 
 export interface OzicChatRequest {

@@ -28,6 +28,7 @@ try {
       '--outDir',
       output,
       'src/features/chat/session.ts',
+      'src/lib/errors/clientErrorReporter.ts',
       'src/features/chat/recovery/store.ts',
       'src/features/chat/stream.ts',
       'src/features/chat/content/presetDocument.ts',

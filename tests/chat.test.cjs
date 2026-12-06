@@ -299,7 +299,7 @@ test('cancel/clear guards late events and failures from a previous request', asy
   assert.notEqual(requests[0].sessionId, requests[1].sessionId);
   session.stop();
 });
-test('only completed pairs enter subsequent context, interrupted pairs remain visible', () => {
+test('후속 요청에는 웹처럼 화면에 남은 부분 답변도 포함한다', () => {
   const { session, requests } = controlled();
   session.send('q1');
   requests[0].onEvent({ type: 'delta', text: 'a1' });
@@ -311,6 +311,8 @@ test('only completed pairs enter subsequent context, interrupted pairs remain vi
   assert.deepEqual(requests[2].messages, [
     { role: 'user', content: 'q1' },
     { role: 'model', content: 'a1' },
+    { role: 'user', content: 'q2' },
+    { role: 'model', content: 'partial' },
     { role: 'user', content: 'q3' },
   ]);
   assert.equal(session.getSnapshot().turns[1].status, 'interrupted');
@@ -323,4 +325,91 @@ test('사진 질문에 JPEG 본문을 포함한다', () => {
     prepareRequest([{ role: 'user', content: '사진 설명' }], 'fixture', image),
   );
   assert.deepEqual(body.image, image);
+  assert.deepEqual(body.images, [image]);
+});
+
+test('여러 장의 사진은 images 배열로 보내고 10장까지만 포함한다', () => {
+  const images = Array.from({ length: 12 }, (_, n) => ({
+    data: 'AA' + n,
+    mimeType: 'image/jpeg',
+    uri: 'file://' + n,
+  }));
+  const body = JSON.parse(
+    prepareRequest([{ role: 'user', content: '사진들' }], 'fixture', images),
+  );
+  assert.equal(body.images.length, 10);
+  assert.equal(body.images[0].uri, undefined);
+  assert.deepEqual(body.image, body.images[0]);
+});
+
+test('여러 장 첨부 질문을 다시 생성해도 모든 사진을 다시 보낸다', () => {
+  const { session, requests } = controlled();
+  const photos = [
+    { data: 'AA==', mimeType: 'image/jpeg' },
+    { data: 'BB==', mimeType: 'image/jpeg' },
+  ];
+  session.send('비교해 주세요', 'general', photos);
+  assert.equal(requests[0].images.length, 2);
+  requests[0].onEvent({ type: 'delta', text: '답' });
+  requests[0].onEvent({ type: 'done' });
+  assert.equal(session.getSnapshot().turns[0].images.length, 2);
+  session.regenerate(session.getSnapshot().turns[0].id, 'general');
+  assert.equal(requests[1].images.length, 2);
+});
+
+test('사진만 보냈을 때 눈높이 지침을 붙이지 않고 이전 사진은 자리표시자로 전송한다', () => {
+  const { session, requests } = controlled();
+  const photo = { data: 'AA==', mimeType: 'image/jpeg' };
+  session.send('', 'youth', photo);
+  assert.equal(
+    requests[0].messages.at(-1).content,
+    '이 사진 속 내용을 분석하고 설명해 주세요.',
+  );
+  requests[0].onEvent({ type: 'delta', text: '사진 답변' });
+  requests[0].onEvent({ type: 'done' });
+  const id = session.getSnapshot().turns[0].id;
+  session.regenerate(id, 'child');
+  assert.deepEqual(requests[1].messages, requests[0].messages);
+  requests[1].onEvent({ type: 'delta', text: '새 답변' });
+  requests[1].onEvent({ type: 'done' });
+  session.send('후속 질문');
+  assert.equal(requests[2].messages[0].content, '[사진 첨부 질문]');
+  assert.equal(requests[2].images, undefined);
+});
+test('수정 전송은 해당 질문부터 뒤를 교체하고 앞선 문맥만 전달한다', () => {
+  const { session, requests } = controlled();
+  for (const q of ['첫 질문', '두 번째', '세 번째']) {
+    session.send(q);
+    requests.at(-1).onEvent({ type: 'delta', text: q + ' 답변' });
+    requests.at(-1).onEvent({ type: 'done' });
+  }
+  const target = session.getSnapshot().turns[1].id;
+  session.send('고친 질문', 'general', null, target);
+  assert.deepEqual(
+    requests.at(-1).messages.map((m) => m.content),
+    ['첫 질문', '첫 질문 답변', '고친 질문'],
+  );
+  assert.deepEqual(
+    session.getSnapshot().turns.map((t) => t.question),
+    ['첫 질문', '고친 질문'],
+  );
+});
+test('중단 답변 마지막 800자에서 이어 쓰며 같은 ID의 이전 요청이 새 요청을 종료하지 않는다', async () => {
+  const { session, requests } = controlled();
+  session.send('질문');
+  const id = session.getSnapshot().turns[0].id;
+  const partial = '이전 문장' + '가'.repeat(800);
+  requests[0].onEvent({ type: 'delta', text: partial });
+  session.stop('interrupted');
+  session.regenerate(id, 'general', true);
+  const prompt = requests[1].messages.at(-1).content;
+  assert.ok(prompt.includes('[원래 질문]: 질문'));
+  assert.ok(prompt.includes('가'.repeat(800)));
+  assert.ok(!prompt.includes('이전 문장'));
+  requests[0].resolve();
+  await tick();
+  assert.equal(session.getSnapshot().activeId, id);
+  requests[1].onEvent({ type: 'delta', text: '다음 문장' });
+  requests[1].onEvent({ type: 'done' });
+  assert.equal(session.getSnapshot().turns[0].answer, partial + '다음 문장');
 });

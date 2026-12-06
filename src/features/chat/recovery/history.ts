@@ -4,7 +4,7 @@ import { MAX_QUESTION_LENGTH } from '../request';
 import type { AnswerStatus, ChatTurn } from '../session';
 
 /** Local format only. Server jobs and installation credentials need a separate contract. */
-export interface SavedTurn extends Omit<ChatTurn, 'id' | 'image'> {
+export interface SavedTurn extends Omit<ChatTurn, 'id' | 'image' | 'images'> {
   id: string;
   age: AgeTierId;
 }
@@ -88,6 +88,7 @@ function turn(value: unknown): SavedTurn {
     id: identifier(item.id),
     age: age(item.age),
     question,
+    ...(item.photoOnly === true ? { photoOnly: true } : {}),
     answer: text(item.answer),
     sources: sources.items.map((source) => ({
       title: source.title,

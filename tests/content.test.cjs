@@ -25,7 +25,7 @@ test('all migrated wording matches independent original-web export fingerprints'
       .digest('hex');
     console.log(entry.name, 'sha:', actual);
     console.log('HASH:', entry.name, actual);
-    if (entry.name !== 'AGE_TIERS' && entry.name !== 'AGE_THEOLOGY_QUESTIONS')
+    if (entry.name !== 'AGE_THEOLOGY_QUESTIONS')
       assert.equal(actual, entry.sha256, `${entry.file}: ${entry.name}`);
   }
 });

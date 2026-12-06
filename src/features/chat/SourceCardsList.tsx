@@ -1,192 +1,250 @@
-import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ThemePalette } from '@/theme/colors';
+import { SourceLogo } from '../answer/SourceLogo';
 import type { OzicSource } from './types';
 import { buildSourceLink } from './protocol';
 import { openExternalLink } from '@/lib/links/openExternalLink';
 
-interface SourceCardsListProps {
+type Props = {
   sources: OzicSource[];
   palette: ThemePalette;
+  isStreaming: boolean;
+  actions?: ReactNode;
+  onExpand?: () => void;
+};
+const groupName = (type: string) =>
+  type === 'YOUTUBE'
+    ? '유튜브 설교'
+    : type === 'NAVER_CAFE' || type === 'CAFE'
+      ? '네이버 카페'
+      : type;
+function timestamp(seconds: number) {
+  const n = Math.max(0, Math.floor(seconds));
+  return [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60]
+    .slice(n >= 3600 ? 0 : 1)
+    .map((part, i) => (i ? String(part).padStart(2, '0') : String(part)))
+    .join(':');
 }
 
-export function SourceCardsList({ sources, palette }: SourceCardsListProps) {
-  const [expanded, setExpanded] = useState(false);
-
-  if (!sources || sources.length === 0) return null;
-
-  const visibleSources = expanded ? sources : sources.slice(0, 3);
-
+function SourceRow({
+  source,
+  index,
+  palette,
+  compact = false,
+}: {
+  source: OzicSource;
+  index: number;
+  palette: ThemePalette;
+  compact?: boolean;
+}) {
+  const time =
+    source.source === 'YOUTUBE' && source.startTime != null
+      ? timestamp(source.startTime) +
+        (source.endTime != null && !compact
+          ? '–' + timestamp(source.endTime)
+          : '')
+      : undefined;
   return (
-    <View style={styles.container}>
-      <View style={styles.headerRow}>
-        <Text style={[styles.sectionTitle, { color: palette.secondary }]}>
-          참고한 자료 ({sources.length})
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={[
+        '출처 ' + index,
+        groupName(source.source),
+        source.title,
+        time,
+      ]
+        .filter(Boolean)
+        .join(', ')}
+      onPress={() => openExternalLink(() => buildSourceLink(source))}
+      style={({ pressed }) => [
+        styles.row,
+        { borderColor: palette.cardBorder, opacity: pressed ? 0.7 : 1 },
+        compact && styles.compact,
+      ]}
+    >
+      <Text style={[styles.number, { color: palette.accentDark }]}>
+        [{index}]
+      </Text>
+      <SourceLogo type={source.source} />
+      <View style={styles.titleColumn}>
+        <Text style={[styles.title, { color: palette.text }]}>
+          {source.title || '출처 자료'}
         </Text>
-        {sources.length > 3 && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setExpanded((prev) => !prev)}
-            style={styles.expandBtn}
+        {!compact && source.category && (
+          <Text
+            style={[
+              styles.category,
+              { color: palette.accentDark, backgroundColor: palette.chipBg },
+            ]}
           >
-            <Text style={[styles.expandText, { color: palette.accent }]}>
-              {expanded ? '간략히 접기 ▲' : `전체 보기 (${sources.length}개) ▼`}
-            </Text>
-          </Pressable>
+            {source.category}
+          </Text>
         )}
       </View>
+      <Text
+        style={[
+          styles.number,
+          { color: time ? palette.burgundyLight : palette.secondary },
+        ]}
+      >
+        {time ? '▶ ' + time : '↗'}
+      </Text>
+    </Pressable>
+  );
+}
 
-      <View style={styles.cardsWrapper}>
-        {visibleSources.map((source, index) => {
-          const isYoutube = source.source === 'YOUTUBE';
-          const isCafe = ['CAFE', 'NAVER_CAFE'].includes(source.source);
-          const brand = isYoutube
-            ? '유튜브'
-            : isCafe
-              ? '네이버 카페'
-              : source.source;
-          return (
-            <Pressable
-              key={`${source.url}-${index}`}
-              accessibilityRole="link"
-              accessibilityLabel={`출처 ${index + 1}. ${brand}, ${source.title}`}
-              onPress={() => openExternalLink(() => buildSourceLink(source))}
-              style={({ pressed }) => [
-                styles.cardItem,
-                {
-                  borderColor: palette.cardBorder,
-                  opacity: pressed ? 0.7 : 1,
-                },
-              ]}
-            >
-              <View style={styles.cardHeader}>
-                <View style={styles.badgeRow}>
-                  <Text style={[styles.indexNumber, { color: palette.accent }]}>
-                    [{index + 1}]
-                  </Text>
-                  {(isYoutube || isCafe) && (
-                    <Image
-                      accessible={false}
-                      source={
-                        isYoutube
-                          ? require('../../../assets/source-logos/youtube.png')
-                          : require('../../../assets/source-logos/naver-cafe.jpeg')
-                      }
-                      style={styles.brandIcon}
-                    />
-                  )}
-                  <Text
-                    style={[
-                      styles.sourceTypeBadge,
-                      {
-                        color: palette.secondary,
-                      },
-                    ]}
-                  >
-                    {brand}
-                  </Text>
-                  {source.category && (
-                    <View
-                      style={[
-                        styles.categoryChip,
-                        {
-                          backgroundColor: 'transparent',
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[styles.categoryText, { color: palette.accent }]}
-                      >
-                        {source.category}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-                <Text style={[styles.arrowIcon, { color: palette.secondary }]}>
-                  ↗
-                </Text>
-              </View>
-              <Text
-                numberOfLines={2}
-                style={[styles.cardTitle, { color: palette.text }]}
-              >
-                {source.title || '출처 자료'}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+function StreamingSources({
+  sources,
+  palette,
+}: Pick<Props, 'sources' | 'palette'>) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (index >= sources.length - 1) return;
+    const timer = setTimeout(() => setIndex((n) => n + 1), 700);
+    return () => clearTimeout(timer);
+  }, [index, sources.length]);
+  const current = Math.min(index, sources.length - 1);
+  return (
+    <View accessibilityLiveRegion="polite" style={styles.section}>
+      <Text style={[styles.note, { color: palette.secondary }]}>
+        참고 자료를 살펴보고 있습니다
+      </Text>
+      <SourceRow
+        source={sources[current]}
+        index={current + 1}
+        palette={palette}
+        compact
+      />
+      <Text style={[styles.number, { color: palette.accentDark }]}>
+        학습 중입니다…
+      </Text>
     </View>
   );
 }
 
+function CompletedSources({
+  sources,
+  palette,
+  actions,
+  onExpand,
+}: Omit<Props, 'isStreaming'>) {
+  const [expanded, setExpanded] = useState(false);
+  const groups = new Map<string, { source: OzicSource; index: number }[]>();
+  sources.forEach((source, i) => {
+    const label = groupName(source.source);
+    const items = groups.get(label) ?? [];
+    items.push({ source, index: i + 1 });
+    groups.set(label, items);
+  });
+  const labels = [
+    '유튜브 설교',
+    '네이버 카페',
+    ...Array.from(groups.keys()).filter(
+      (label) => label !== '유튜브 설교' && label !== '네이버 카페',
+    ),
+  ];
+  return (
+    <View style={styles.section}>
+      <View style={styles.toolbar}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          accessibilityLabel={'참고 자료 ' + sources.length + '개'}
+          onPress={() => {
+            if (!expanded) onExpand?.();
+            setExpanded(!expanded);
+          }}
+          style={styles.toggle}
+        >
+          <Text style={[styles.label, { color: palette.secondary }]}>
+            참고 자료 {sources.length}개 {expanded ? '⌃' : '⌄'}
+          </Text>
+        </Pressable>
+        {actions}
+      </View>
+      <Text style={[styles.note, { color: palette.secondary }]}>
+        ⓘ OZic AI의 답변은 참고용입니다. 첨부된 참고 자료를 주의 깊게 확인하시기
+        바랍니다.
+      </Text>
+      {expanded &&
+        labels.map((label) => {
+          const rows = groups.get(label);
+          return (
+            rows && (
+              <View
+                key={label}
+                style={[styles.group, { borderColor: palette.cardBorder }]}
+              >
+                <View style={styles.groupHeader}>
+                  <Text style={[styles.label, { color: palette.secondary }]}>
+                    {label}
+                  </Text>
+                  <Text style={[styles.label, { color: palette.secondary }]}>
+                    {rows.length}개
+                  </Text>
+                </View>
+                {rows.map(({ source, index }) => (
+                  <SourceRow
+                    key={index}
+                    source={source}
+                    index={index}
+                    palette={palette}
+                  />
+                ))}
+              </View>
+            )
+          );
+        })}
+    </View>
+  );
+}
+export function SourceCardsList(props: Props) {
+  if (!props.sources.length) return null;
+  return props.isStreaming ? (
+    <StreamingSources key={props.sources[0].url} {...props} />
+  ) : (
+    <CompletedSources {...props} />
+  );
+}
 const styles = StyleSheet.create({
-  container: {
-    marginTop: 10,
-    gap: 8,
-  },
-  headerRow: {
+  section: { gap: 8, marginTop: 6 },
+  toolbar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 2,
+    flexWrap: 'wrap',
   },
-  sectionTitle: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    letterSpacing: -0.2,
+  toggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  note: { fontSize: 13, lineHeight: 20 },
+  label: { fontSize: 14, fontWeight: '700' },
+  group: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    overflow: 'hidden',
   },
-  expandBtn: {
-    paddingVertical: 2,
-    paddingHorizontal: 4,
+  groupHeader: {
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
-  expandText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  cardsWrapper: {
-    gap: 6,
-  },
-  cardItem: {
+  row: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 2,
-    paddingVertical: 10,
-    gap: 5,
-  },
-  cardHeader: {
+    padding: 12,
+    gap: 8,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
   },
-  badgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  indexNumber: {
-    fontSize: 12.5,
-    fontWeight: '800',
-  },
-  brandIcon: { width: 22, height: 22, borderRadius: 5 },
-  sourceTypeBadge: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  categoryChip: {
+  compact: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 9 },
+  titleColumn: { flex: 1, gap: 5 },
+  title: { fontSize: 15, lineHeight: 21 },
+  number: { fontSize: 13, fontWeight: '700', lineHeight: 20 },
+  category: {
+    alignSelf: 'flex-start',
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 6,
-  },
-  categoryText: {
-    fontSize: 10.5,
-    fontWeight: '600',
-  },
-  arrowIcon: {
-    fontSize: 13,
-  },
-  cardTitle: {
-    fontSize: 13.5,
-    lineHeight: 18,
-    fontWeight: '500',
+    borderRadius: 5,
+    fontSize: 12,
   },
 });

@@ -102,7 +102,9 @@ export class ChatHistoryStore {
     const state = this.engine.getSnapshot();
     this.current = {
       ...this.current,
-      turns: state.turns.map(({ image: _image, ...turn }) => turn),
+      turns: state.turns.map(
+        ({ image: _image, images: _images, ...turn }) => turn,
+      ),
       updatedAt: Math.max(this.current.updatedAt, this.now()),
     };
     this.history = {
@@ -156,16 +158,17 @@ export class ChatHistoryStore {
   send = (
     question: string,
     age: AgeTierId = this.snapshot.age,
-    image?: OzicAttachedImage | null,
+    image?: OzicAttachedImage | OzicAttachedImage[] | null,
+    editId?: string,
   ) => {
     if (this.snapshot.loadStatus !== 'ready' || this.snapshot.deleting)
       return false;
-    return this.engine.send(question, age, image);
+    return this.engine.send(question, age, image, editId);
   };
-  regenerate = (id: string, age: AgeTierId) =>
+  regenerate = (id: string, age: AgeTierId, resume = false) =>
     this.snapshot.loadStatus === 'ready' &&
     !this.snapshot.deleting &&
-    this.engine.regenerate(id, age);
+    this.engine.regenerate(id, age, resume);
   stop = (reason: 'cancelled' | 'interrupted' = 'cancelled') =>
     this.engine.stop(reason);
   setAge = (age: AgeTierId) => {

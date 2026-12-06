@@ -78,3 +78,11 @@ D-014에 따라 검증을 마치면 즉시 main에 통합하고 기본 폴더의
 사용자가 앱 변경을 바로 확인할 수 있도록 매번 Mac mini의 Expo Go 개발 서버에서 현재 개발 버전이 제공되는지 확인하고 접속 링크를 함께 안내한다.
 
 - UI-answer-web · Codex · 답변 디자인 및 출처 로고 · [작업 기록](tasks/UI-answer-web.md)
+
+- UI-testflight-icon · Codex · [TestFlight 아이콘 교체](tasks/UI-testflight-icon.md)
+
+UI-chat-footer · Codex · main · 채팅 화면 하단 안내 문구 수정.
+
+UI-prompt-parity · Codex · main · 채팅 요청과 질문 수정·복구 연동.
+
+UI-multi-image-notice · Claude · main · 다중 이미지 첨부, 답변 중 로고 회전, 업데이트 안내 배너 · [작업 기록](tasks/UI-multi-image-notice.md)

@@ -16,7 +16,10 @@ export interface ChatTurn {
   age: AgeTierId;
   id: string;
   question: string;
+  /** Legacy single attachment; new turns use `images`. */
   image?: OzicAttachedImage;
+  images?: OzicAttachedImage[];
+  photoOnly?: boolean;
   answer: string;
   sources: OzicSource[];
   notebookIds: string[];
@@ -24,12 +27,55 @@ export interface ChatTurn {
   kind?: 'preset';
   notice?: string;
 }
+/** Attachments of a turn, including the legacy single `image` field. */
+export function turnImages(turn: ChatTurn): OzicAttachedImage[] {
+  return turn.images?.length ? turn.images : turn.image ? [turn.image] : [];
+}
+function toPayload(images: OzicAttachedImage[]) {
+  return images.length
+    ? images.map(({ data, mimeType }) => ({ data, mimeType }))
+    : undefined;
+}
 export interface ChatSnapshot {
   turns: ChatTurn[];
   activeId: string | null;
 }
 const newSessionId = () =>
   `rn_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+
+const photoQuestion = '이 사진 속 내용을 분석하고 설명해 주세요.';
+function previousMessages(turns: ChatTurn[]): OzicMessage[] {
+  return turns.flatMap((turn): OzicMessage[] => {
+    const messages: OzicMessage[] = [
+      {
+        role: 'user',
+        content: turn.photoOnly ? '[사진 첨부 질문]' : turn.question,
+      },
+    ];
+    if (turn.answer && turn.status !== 'error')
+      messages.push({ role: 'model', content: turn.answer });
+    return messages;
+  });
+}
+
+function continuationPrompt(userQuestion: string, partial: string) {
+  const safePartialContext =
+    partial.length > 800
+      ? `... (앞 내용 생략) ...\n${partial.slice(-800)}`
+      : partial;
+  return `[원래 질문]: ${userQuestion}
+
+[이전 답변 출력 내용 (네트워크/새로고침으로 중단됨)]:
+"${safePartialContext}"
+
+[지침]:
+이전에 위 [원래 질문]에 대해 답변을 생성하던 중 새로고침/네트워크 렉으로 인해 답변이 [이전 답변 출력 내용]에서 중단되었습니다.
+[이전 답변 출력 내용]의 마지막 문맥 바로 뒤에 이어질 내용(다음 단어/문장)부터 작성해 주세요.
+주의사항:
+1. "안녕하세요", "오직입니다", "[원래 질문]" 등의 인사말, 서두, 질문 재언급을 절대로 하지 마십시오.
+2. 이미 출력된 [이전 답변 출력 내용]의 텍스트를 절대로 다시 중복해서 쓰지 마십시오.
+3. 끊긴 지점 바로 다음 단어부터 이어지는 자연스러운 문장만 곧바로 출력하십시오.`;
+}
 
 /** Memory-only conversation. Request ownership guards every event and completion. */
 export class ChatSession {
@@ -55,7 +101,7 @@ export class ChatSession {
   }
   private update(id: string, change: Partial<ChatTurn>, terminal = false) {
     this.publish({
-      activeId: terminal ? null : this.snapshot.activeId,
+      activeId: terminal ? null : (this.active?.id ?? null),
       turns: this.snapshot.turns.map((turn) =>
         turn.id === id ? { ...turn, ...change } : turn,
       ),
@@ -64,14 +110,25 @@ export class ChatSession {
   send(
     rawQuestion: string,
     age: AgeTierId = 'general',
-    image?: OzicAttachedImage | null,
+    attached?: OzicAttachedImage | OzicAttachedImage[] | null,
+    editId?: string,
   ): boolean {
-    const question =
-      rawQuestion.trim() ||
-      (image ? '이 사진 속 내용을 분석하고 설명해 주세요.' : '');
+    const images = attached
+      ? Array.isArray(attached)
+        ? attached
+        : [attached]
+      : [];
+    const hasImage = images.length > 0;
+    const question = rawQuestion.trim() || (hasImage ? photoQuestion : '');
     if (this.active || !question || question.length > MAX_QUESTION_LENGTH)
       return false;
-    if (!image) {
+    const index =
+      editId === undefined
+        ? this.snapshot.turns.length
+        : this.snapshot.turns.findIndex((turn) => turn.id === editId);
+    if (index < 0) return false;
+    const prior = this.snapshot.turns.slice(0, index);
+    if (!hasImage && editId === undefined) {
       const preset = findPreset(question, age);
       if (preset) {
         this.publish({
@@ -93,25 +150,25 @@ export class ChatSession {
         return true;
       }
     }
-    const messages: OzicMessage[] = this.snapshot.turns
-      .filter((turn) => turn.status === 'completed' && turn.answer.trim())
-      .flatMap((turn): OzicMessage[] => [
-        { role: 'user', content: turn.question },
-        { role: 'model', content: turn.answer },
-      ]);
-    messages.push({ role: 'user', content: injectAgePrompt(question, age) });
+    const photoOnly = !rawQuestion.trim() && hasImage;
+    const messages = previousMessages(prior);
+    messages.push({
+      role: 'user',
+      content: photoOnly ? photoQuestion : injectAgePrompt(question, age),
+    });
     const id = this.nextId();
     const abort = new AbortController();
     this.active = { id, abort };
     this.publish({
       activeId: id,
       turns: [
-        ...this.snapshot.turns,
+        ...prior,
         {
           id,
           question,
           age,
-          image: image ?? undefined,
+          ...(hasImage ? { images } : {}),
+          ...(photoOnly ? { photoOnly: true } : {}),
           answer: '',
           sources: [],
           notebookIds: [],
@@ -119,32 +176,29 @@ export class ChatSession {
         },
       ],
     });
-    const imagePayload = image
-      ? { data: image.data, mimeType: image.mimeType }
-      : undefined;
-    void this.run(id, abort, messages, imagePayload);
+    void this.run(id, abort, messages, toPayload(images));
     return true;
   }
   private async run(
     id: string,
     abort: AbortController,
     messages: OzicMessage[],
-    image?: { data: string; mimeType: string },
+    images?: { data: string; mimeType: string }[],
   ) {
     try {
       await this.transport({
         messages,
         sessionId: this.sessionId,
         signal: abort.signal,
-        image,
+        images,
         onEvent: (event) => {
           if (this.active?.id !== id || abort.signal.aborted) return;
           this.receive(id, event);
         },
       });
-      if (this.active?.id === id) throw new StreamInterruptedError();
+      if (this.active?.abort === abort) throw new StreamInterruptedError();
     } catch (error) {
-      if (this.active?.id !== id) return;
+      if (this.active?.abort !== abort) return;
       this.active = null;
       this.update(
         id,
@@ -201,64 +255,38 @@ export class ChatSession {
       true,
     );
   }
-  regenerate(id: string, age: AgeTierId = 'general'): boolean {
+  regenerate(id: string, age: AgeTierId = 'general', resume = false): boolean {
     if (this.active) return false;
     const turnIndex = this.snapshot.turns.findIndex((t) => t.id === id);
     if (turnIndex === -1) return false;
     const targetTurn = this.snapshot.turns[turnIndex];
     const question = targetTurn.question;
 
-    const priorTurns = this.snapshot.turns.slice(0, turnIndex);
-    const messages: OzicMessage[] = priorTurns
-      .filter((turn) => turn.status === 'completed' && turn.answer.trim())
-      .flatMap((turn): OzicMessage[] => [
-        {
-          role: 'user',
-          content: turn.question || (turn.image ? '[사진 첨부 질문]' : ''),
-        },
-        { role: 'model', content: turn.answer },
-      ]);
-    const currentPrompt = question
-      ? injectAgePrompt(question, age)
-      : targetTurn.image
-        ? '이 사진 속 내용을 분석하고 설명해 주세요.'
-        : '';
-    messages.push({ role: 'user', content: currentPrompt });
-
+    if (targetTurn.photoOnly && !turnImages(targetTurn).length) return false;
+    const continuing =
+      resume &&
+      targetTurn.status === 'interrupted' &&
+      targetTurn.answer.trim().length >= 5;
+    const messages = previousMessages(this.snapshot.turns.slice(0, turnIndex));
+    const prompt = continuing
+      ? continuationPrompt(question, targetTurn.answer)
+      : targetTurn.photoOnly
+        ? photoQuestion
+        : injectAgePrompt(question, age);
+    messages.push({ role: 'user', content: prompt });
     const abort = new AbortController();
     this.active = { id, abort };
     this.update(id, {
-      answer: '',
-      sources: [],
-      notebookIds: [],
+      answer: continuing ? targetTurn.answer : '',
+      sources: continuing ? targetTurn.sources : [],
+      notebookIds: continuing ? targetTurn.notebookIds : [],
+      kind: undefined,
+      age,
       status: 'streaming',
       notice: undefined,
     });
-    const imagePayload = targetTurn.image
-      ? { data: targetTurn.image.data, mimeType: targetTurn.image.mimeType }
-      : undefined;
-    void this.run(id, abort, messages, imagePayload);
+    void this.run(id, abort, messages, toPayload(turnImages(targetTurn)));
     return true;
-  }
-  editAndResend(
-    id: string,
-    newQuestion: string,
-    age: AgeTierId = 'general',
-  ): boolean {
-    if (this.active) return false;
-    const turnIndex = this.snapshot.turns.findIndex((t) => t.id === id);
-    if (turnIndex === -1) return false;
-
-    const trimmed = newQuestion.trim();
-    if (!trimmed || trimmed.length > MAX_QUESTION_LENGTH) return false;
-
-    // Truncate turns after this index
-    const priorTurns = this.snapshot.turns.slice(0, turnIndex);
-    this.publish({
-      activeId: null,
-      turns: priorTurns,
-    });
-    return this.send(trimmed, age);
   }
   private nextId() {
     return this.createId() + '_' + ++this.sequence;

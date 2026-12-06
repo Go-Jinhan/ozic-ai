@@ -5,6 +5,7 @@ import {
   Image,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -18,7 +19,7 @@ import type { TextInputInstance } from 'react-native';
 import type { ThemePalette } from '@/theme/colors';
 import { getAgeTier, type AgeTierId } from './content/ageTiers';
 import { ChatInputMenu } from './ChatInputMenu';
-import { MAX_QUESTION_LENGTH } from './request';
+import { MAX_IMAGES, MAX_QUESTION_LENGTH } from './request';
 import type { OzicAttachedImage } from './types';
 
 export type AppAttachedImage = OzicAttachedImage;
@@ -26,7 +27,7 @@ export type AppAttachedImage = OzicAttachedImage;
 interface ChatInputBarProps {
   value: string;
   onChange: (value: string) => void;
-  onSend: (image?: OzicAttachedImage | null, onAccepted?: () => void) => void;
+  onSend: (images: OzicAttachedImage[], onAccepted?: () => void) => void;
   onStop?: () => void;
   isStreaming: boolean;
   selectedAge: AgeTierId;
@@ -37,6 +38,39 @@ interface ChatInputBarProps {
 }
 
 let checkedClipboard = false;
+
+// 요청 본문 제한(3MB)에 10장이 모두 들어가도록 장당 base64 상한(약 240KB, 합산 2.4MB)을 둔다.
+const MAX_IMAGE_BASE64 = Math.floor(2400000 / MAX_IMAGES);
+const IMAGE_TIERS = [
+  { side: 1600, compress: 0.76 },
+  { side: 1280, compress: 0.6 },
+  { side: 1024, compress: 0.5 },
+  { side: 800, compress: 0.45 },
+];
+
+async function prepareImage(asset: {
+  uri: string;
+  width: number;
+  height: number;
+}): Promise<OzicAttachedImage> {
+  for (const { side, compress } of IMAGE_TIERS) {
+    const context = ImageManipulator.manipulate(asset.uri);
+    if (Math.max(asset.width, asset.height) > side) {
+      context.resize(
+        asset.width >= asset.height ? { width: side } : { height: side },
+      );
+    }
+    const rendered = await context.renderAsync();
+    const photo = await rendered.saveAsync({
+      format: SaveFormat.JPEG,
+      compress,
+      base64: true,
+    });
+    if (photo.base64 && photo.base64.length <= MAX_IMAGE_BASE64)
+      return { data: photo.base64, mimeType: 'image/jpeg', uri: photo.uri };
+  }
+  throw new Error('image too large');
+}
 
 const AGE_PLACEHOLDERS: Record<AgeTierId, string> = {
   general: '신앙·성경·신학에 대해 물어보세요',
@@ -57,9 +91,7 @@ export function ChatInputBar({
   onBlur,
 }: ChatInputBarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [attachedImage, setAttachedImage] = useState<OzicAttachedImage | null>(
-    null,
-  );
+  const [attachedImages, setAttachedImages] = useState<OzicAttachedImage[]>([]);
   const inputRef = useRef<TextInputInstance>(null);
   const tier = getAgeTier(selectedAge);
 
@@ -77,32 +109,29 @@ export function ChatInputBar({
   };
 
   const handlePickImage = async () => {
+    const remaining = MAX_IMAGES - attachedImages.length;
+    if (remaining <= 0) {
+      Alert.alert(
+        '사진은 최대 ' + MAX_IMAGES + '장까지 첨부할 수 있습니다',
+        '첨부한 사진을 삭제한 뒤 다시 선택해 주세요.',
+      );
+      return;
+    }
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: false,
+        allowsMultipleSelection: true,
+        selectionLimit: remaining,
         quality: 0.8,
       });
       if (result.canceled) return;
-      const asset = result.assets[0];
-      const context = ImageManipulator.manipulate(asset.uri);
-      if (Math.max(asset.width, asset.height) > 1600) {
-        context.resize(
-          asset.width >= asset.height ? { width: 1600 } : { height: 1600 },
-        );
-      }
-      const rendered = await context.renderAsync();
-      const photo = await rendered.saveAsync({
-        format: SaveFormat.JPEG,
-        compress: 0.76,
-        base64: true,
-      });
-      if (!photo.base64 || photo.base64.length > 2900000) throw new Error();
-      setAttachedImage({
-        data: photo.base64,
-        mimeType: 'image/jpeg',
-        uri: photo.uri,
-      });
+      const photos = await Promise.all(
+        result.assets.slice(0, remaining).map(prepareImage),
+      );
+      setAttachedImages((previous) =>
+        [...previous, ...photos].slice(0, MAX_IMAGES),
+      );
     } catch {
       Alert.alert(
         '사진을 첨부할 수 없습니다',
@@ -129,11 +158,18 @@ export function ChatInputBar({
       if (hasImage) {
         const image = await Clipboard.getImageAsync({ format: 'jpeg' });
         if (image?.data) {
-          setAttachedImage({
-            data: image.data.replace(/^data:image\/jpeg;base64,/i, ''),
-            mimeType: 'image/jpeg',
-            uri: image.data,
-          });
+          setAttachedImages((previous) =>
+            previous.length >= MAX_IMAGES
+              ? previous
+              : [
+                  ...previous,
+                  {
+                    data: image.data.replace(/^data:image\/jpeg;base64,/i, ''),
+                    mimeType: 'image/jpeg',
+                    uri: image.data,
+                  },
+                ],
+          );
         }
       }
     } catch (err) {
@@ -143,57 +179,65 @@ export function ChatInputBar({
 
   const handleSend = () => {
     if (isStreaming) return;
-    if (!value.trim() && !attachedImage) return;
-    onSend(attachedImage, () => setAttachedImage(null));
+    if (!value.trim() && !attachedImages.length) return;
+    onSend(attachedImages, () => setAttachedImages([]));
   };
 
   const canSend =
-    (value.trim().length > 0 || Boolean(attachedImage)) && !isStreaming;
+    (value.trim().length > 0 || attachedImages.length > 0) && !isStreaming;
 
-  const placeholder = attachedImage
+  const placeholder = attachedImages.length
     ? '사진과 함께 보낼 질문을 입력하세요'
     : AGE_PLACEHOLDERS[selectedAge];
 
   return (
     <View style={styles.container}>
       {/* 첨부된 사진 미리보기 바 */}
-      {attachedImage && (
-        <View style={styles.previewContainer}>
-          <View
-            style={[
-              styles.previewCard,
-              {
-                backgroundColor: palette.cardBg,
-                borderColor: palette.cardBorder,
-              },
-            ]}
+      {attachedImages.length > 0 && (
+        <View
+          style={[
+            styles.previewCard,
+            {
+              backgroundColor: palette.cardBg,
+              borderColor: palette.cardBorder,
+            },
+          ]}
+        >
+          <Text style={[styles.previewTitle, { color: palette.text }]}>
+            📷 사진 {attachedImages.length}/{MAX_IMAGES}장 첨부됨
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.previewList}
           >
-            <Image
-              source={{
-                uri:
-                  attachedImage.uri ||
-                  `data:${attachedImage.mimeType};base64,${attachedImage.data}`,
-              }}
-              style={styles.previewThumb}
-            />
-            <View style={styles.previewTextGroup}>
-              <Text style={[styles.previewTitle, { color: palette.text }]}>
-                📷 사진 첨부됨
-              </Text>
-              <Text
-                style={[styles.previewSubtext, { color: palette.secondary }]}
-              >
-                텍스트 질문과 함께 전송됩니다
-              </Text>
-            </View>
-            <GlassButton
-              style={styles.removeImageBtn}
-              onPress={() => setAttachedImage(null)}
-              hitSlop={8}
-            >
-              <Text style={styles.removeImageText}>✕</Text>
-            </GlassButton>
-          </View>
+            {attachedImages.map((image, index) => (
+              <View key={`${image.uri ?? 'image'}-${index}`}>
+                <Image
+                  source={{
+                    uri:
+                      image.uri ||
+                      `data:${image.mimeType};base64,${image.data}`,
+                  }}
+                  style={styles.previewThumb}
+                  accessibilityLabel={`첨부 사진 ${index + 1}`}
+                />
+                <GlassButton
+                  accessibilityRole="button"
+                  accessibilityLabel={`첨부 사진 ${index + 1} 삭제`}
+                  style={styles.removeImageBtn}
+                  onPress={() =>
+                    setAttachedImages((previous) =>
+                      previous.filter((_, position) => position !== index),
+                    )
+                  }
+                  hitSlop={8}
+                >
+                  <Text style={styles.removeImageText}>✕</Text>
+                </GlassButton>
+              </View>
+            ))}
+          </ScrollView>
         </View>
       )}
 
@@ -333,46 +377,42 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
   },
-  previewContainer: {
-    marginBottom: 8,
-  },
   previewCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
     borderWidth: 1,
     borderRadius: 14,
-    padding: 6,
-    paddingRight: 12,
+    padding: 8,
+    marginBottom: 8,
+    gap: 8,
+  },
+  previewList: {
+    gap: 10,
+    paddingTop: 6,
+    paddingRight: 8,
   },
   previewThumb: {
-    width: 48,
-    height: 48,
+    width: 56,
+    height: 56,
     borderRadius: 8,
     backgroundColor: '#00000010',
-  },
-  previewTextGroup: {
-    flex: 1,
-    marginLeft: 10,
   },
   previewTitle: {
     fontSize: 13,
     fontWeight: '600',
   },
-  previewSubtext: {
-    fontSize: 11,
-    marginTop: 2,
-  },
   removeImageBtn: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#00000040',
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#000000A0',
     alignItems: 'center',
     justifyContent: 'center',
   },
   removeImageText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: 'bold',
   },
   inputContainer: {

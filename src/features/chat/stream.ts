@@ -8,7 +8,7 @@ export interface ChatStreamOptions {
   messages: OzicMessage[];
   sessionId: string;
   signal: AbortSignal;
-  image?: { data: string; mimeType: string };
+  images?: { data: string; mimeType: string }[];
   onEvent: (event: OzicStreamEvent) => void;
 }
 
@@ -39,7 +39,7 @@ export async function streamChat(
       Accept: 'application/x-ndjson',
       'x-session-id': options.sessionId,
     },
-    body: prepareRequest(options.messages, options.sessionId, options.image),
+    body: prepareRequest(options.messages, options.sessionId, options.images),
     signal: options.signal,
   }).catch(() => {
     throw new StreamInterruptedError();

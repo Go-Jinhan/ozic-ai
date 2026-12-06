@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -159,6 +160,7 @@ export function PresetAnswer({
             );
           return (
             <AnswerMarkdown
+              onCopyCode={Clipboard.setStringAsync}
               key={index}
               content={part}
               palette={palette}
