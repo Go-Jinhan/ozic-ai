@@ -23,9 +23,11 @@ export interface RingInteraction {
 
 export function RingLogo({
   size = 96,
+  spinning = true,
   ref,
 }: {
   size?: number;
+  spinning?: boolean;
   ref?: Ref<RingInteraction>;
 }) {
   const pressedAt = useRef(0);
@@ -40,13 +42,13 @@ export function RingLogo({
   }, false);
 
   useEffect(() => {
-    animation.setActive(!reducedMotion);
-    if (reducedMotion) progress.set(0);
+    animation.setActive(!reducedMotion && spinning);
+    if (reducedMotion || !spinning) progress.set(0);
     return () => {
       animation.setActive(false);
       cancelAnimation(speed);
     };
-  }, [animation, progress, reducedMotion, speed]);
+  }, [animation, progress, reducedMotion, speed, spinning]);
 
   const position = useAnimatedStyle(() => {
     const frame = Math.floor(progress.value) % frames;

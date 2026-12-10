@@ -7,7 +7,6 @@ import {
   ActivityIndicator,
   Animated,
   Alert,
-  Easing,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -84,47 +83,6 @@ function WaitingMessage({ palette }: { palette: Palette }) {
     >
       {LOADING_MESSAGES[index]}
     </Animated.Text>
-  );
-}
-
-function SpinningLogo({ spinning }: { spinning: boolean }) {
-  const [rotation] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (!spinning) return;
-    // 한 바퀴를 10초에 천천히 돌린다. 멈출 때는 현재 각도에서 정지한다.
-    const loop = Animated.loop(
-      Animated.timing(rotation, {
-        toValue: 1,
-        duration: 10000,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      rotation.stopAnimation();
-      rotation.setValue(0);
-    };
-  }, [rotation, spinning]);
-  return (
-    <Animated.Image
-      accessible={false}
-      source={require('../../../assets/ozic-answer-ring.png')}
-      style={[
-        styles.answerLogo,
-        {
-          transform: [
-            {
-              rotate: rotation.interpolate({
-                inputRange: [0, 1],
-                outputRange: ['0deg', '360deg'],
-              }),
-            },
-          ],
-        },
-      ]}
-    />
   );
 }
 
@@ -274,7 +232,7 @@ function Answer({
       {/* Model Answer Bubble */}
       <View style={styles.answer}>
         <View style={styles.answerHeading}>
-          <SpinningLogo spinning={turn.status === 'streaming'} />
+          <RingLogo size={22} spinning={turn.status === 'streaming'} />
           <Text style={[styles.answerName, { color: palette.secondary }]}>
             오직 AI
           </Text>
@@ -952,7 +910,6 @@ const styles = StyleSheet.create({
   turn: { gap: 16 },
   answer: { gap: 10 },
   answerHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  answerLogo: { width: 22, height: 22 },
   waitingMessage: { fontSize: 13.5, lineHeight: 20, fontWeight: '500' },
   answerName: { fontSize: 13.5, fontWeight: '700' },
   body: { fontSize: 15.5, lineHeight: 24 },
