@@ -105,13 +105,13 @@ flowchart TB
     Err -- "POST /ozic/client-error" --> Server
 ```
 
-| 계층 | 책임 | 위치 |
-| --- | --- | --- |
-| 화면 | 질문 입력, 답변·출처 표시, 접근성 | `src/app`, `src/features/*` |
-| 상태 | 메모리 상태, 요청 소유권, 이력 저장/복원 | `session.ts`, `recovery/store.ts` |
-| 전송 | 요청 직렬화, 스트림 소비, 오류 매핑 | `stream.ts`, `request.ts`, `lib/http` |
-| 검증 | 이벤트 스키마와 외부 URL 검사 | `protocol.ts` |
-| 플랫폼 I/O | 파일 저장, 환경설정, 링크, 오류 보고 | `src/lib` |
+| 계층       | 책임                                     | 위치                                  |
+| ---------- | ---------------------------------------- | ------------------------------------- |
+| 화면       | 질문 입력, 답변·출처 표시, 접근성        | `src/app`, `src/features/*`           |
+| 상태       | 메모리 상태, 요청 소유권, 이력 저장/복원 | `session.ts`, `recovery/store.ts`     |
+| 전송       | 요청 직렬화, 스트림 소비, 오류 매핑      | `stream.ts`, `request.ts`, `lib/http` |
+| 검증       | 이벤트 스키마와 외부 URL 검사            | `protocol.ts`                         |
+| 플랫폼 I/O | 파일 저장, 환경설정, 링크, 오류 보고     | `src/lib`                             |
 
 ---
 
@@ -132,15 +132,15 @@ x-session-id: <sessionId>
 
 ### 이벤트 종류
 
-| `type` | 페이로드 | 앱 동작 |
-| --- | --- | --- |
-| `sources` | `items: OzicSource[]` | 출처 카드 갱신 |
-| `delta` | `text: string` | 답변 끝에 이어 붙임 |
-| `reset` | – | 답변·NotebookLM 목록을 비우고 다시 시작 |
-| `notebook` | `id`, `ids?` | NotebookLM 링크 갱신 |
-| `done` | – | **정상 완료** — 이 이벤트가 있어야만 `completed`로 저장 |
-| `error` | `message`, `code?` | 오류 처리 (메시지 1000자 제한) |
-| 알 수 없는 type | – | 무시 (서버 확장에 대한 전방 호환) |
+| `type`          | 페이로드              | 앱 동작                                                 |
+| --------------- | --------------------- | ------------------------------------------------------- |
+| `sources`       | `items: OzicSource[]` | 출처 카드 갱신                                          |
+| `delta`         | `text: string`        | 답변 끝에 이어 붙임                                     |
+| `reset`         | –                     | 답변·NotebookLM 목록을 비우고 다시 시작                 |
+| `notebook`      | `id`, `ids?`          | NotebookLM 링크 갱신                                    |
+| `done`          | –                     | **정상 완료** — 이 이벤트가 있어야만 `completed`로 저장 |
+| `error`         | `message`, `code?`    | 오류 처리 (메시지 1000자 제한)                          |
+| 알 수 없는 type | –                     | 무시 (서버 확장에 대한 전방 호환)                       |
 
 ### 시퀀스 다이어그램
 
@@ -205,41 +205,41 @@ sequenceDiagram
 
 ## 4. 주요 기능
 
-| 구분 | 기능 | 설명 |
-| --- | --- | --- |
-| 질문·답변 | 실시간 스트리밍 답변 | POST NDJSON을 읽으며 토큰 단위로 표시, 중지·재생성 지원 |
-| | 이어 쓰기 | 연결이 끊기거나 앱이 백그라운드로 가면 `interrupted`로 보존하고 복귀 시 이어서 생성 |
-| | 사진 첨부 질문 | 갤러리에서 최대 10장 선택해 첨부 (카메라·마이크 권한 없음) |
-| | 연령 모드 | 일반 / 어린이 / 청소년 눈높이에 맞춘 답변 지시문 적용 |
-| | 프리셋 답변 | 교회 안내·목사님 소개 등 고정 질문은 서버 호출 없이 즉시 응답 |
-| 출처 | 출처 카드 | YouTube 강해는 시작 시각(`?t=`)을 포함한 링크로 열기 |
-| | NotebookLM 연결 | 성경강해(구약·신약) 등 노트북 링크 제공 |
-| | 안전한 링크 | `http(s)`만 허용, 계정 정보가 포함된 URL 차단 |
-| 표시 | 네이티브 마크다운 | 제목·목록·표·인용·코드·하이라이트·각주형 인용 번호를 HTML 없이 렌더링 |
-| | 글래스 UI | `expo-glass-effect`, 그라디언트, 다크 테마, 접근성 라벨 |
-| 저장 | 기기 내 대화 이력 | `Documents/ozic-history`에 스냅샷 저장·복원·삭제, 손상/미지원 버전 감지 |
-| | 비공개 대화 | 저장하지 않는 대화 모드 |
-| | 백업 제외 | iOS/Android 백업·기기 이전 대상에서 이력 폴더를 제외하는 Config Plugin |
-| 운영 | 클라이언트 오류 보고 | 세션당 횟수 제한·중복 제거 후 `/ozic/client-error`로 전송 (`__DEV__`에서는 비활성) |
-| | AI 데이터 안내 | 첫 전송 시 데이터 전달 안내 모달 |
+| 구분      | 기능                 | 설명                                                                                |
+| --------- | -------------------- | ----------------------------------------------------------------------------------- |
+| 질문·답변 | 실시간 스트리밍 답변 | POST NDJSON을 읽으며 토큰 단위로 표시, 중지·재생성 지원                             |
+|           | 이어 쓰기            | 연결이 끊기거나 앱이 백그라운드로 가면 `interrupted`로 보존하고 복귀 시 이어서 생성 |
+|           | 사진 첨부 질문       | 갤러리에서 최대 10장 선택해 첨부 (카메라·마이크 권한 없음)                          |
+|           | 연령 모드            | 일반 / 어린이 / 청소년 눈높이에 맞춘 답변 지시문 적용                               |
+|           | 프리셋 답변          | 교회 안내·목사님 소개 등 고정 질문은 서버 호출 없이 즉시 응답                       |
+| 출처      | 출처 카드            | YouTube 강해는 시작 시각(`?t=`)을 포함한 링크로 열기                                |
+|           | NotebookLM 연결      | 성경강해(구약·신약) 등 노트북 링크 제공                                             |
+|           | 안전한 링크          | `http(s)`만 허용, 계정 정보가 포함된 URL 차단                                       |
+| 표시      | 네이티브 마크다운    | 제목·목록·표·인용·코드·하이라이트·각주형 인용 번호를 HTML 없이 렌더링               |
+|           | 글래스 UI            | `expo-glass-effect`, 그라디언트, 다크 테마, 접근성 라벨                             |
+| 저장      | 기기 내 대화 이력    | `Documents/ozic-history`에 스냅샷 저장·복원·삭제, 손상/미지원 버전 감지             |
+|           | 비공개 대화          | 저장하지 않는 대화 모드                                                             |
+|           | 백업 제외            | iOS/Android 백업·기기 이전 대상에서 이력 폴더를 제외하는 Config Plugin              |
+| 운영      | 클라이언트 오류 보고 | 세션당 횟수 제한·중복 제거 후 `/ozic/client-error`로 전송 (`__DEV__`에서는 비활성)  |
+|           | AI 데이터 안내       | 첫 전송 시 데이터 전달 안내 모달                                                    |
 
 ---
 
 ## 5. 기술 스택
 
-| 분류 | 사용 기술 | 비고 |
-| --- | --- | --- |
-| 프레임워크 | Expo SDK `~58.1`, React Native `0.88.1`, React `19.3.0` | |
-| 언어 | TypeScript `~6.0` (strict) | 경로 별칭 `@/*` → `src/*` |
-| 라우팅 | `expo-router` `~58.0` | 파일 기반 라우팅, `scheme: ozic-ai` |
-| 네트워크 | `expo/fetch`, `AbortController`, `TextDecoder` | 스트리밍 본문 읽기 |
-| 저장소 | `expo-file-system` | 네이티브 `Documents`, 웹은 별도 구현(`localHistory.web.ts`) |
-| UI · 효과 | `@expo/ui`, `expo-glass-effect`, `expo-linear-gradient`, `expo-symbols`, `react-native-reanimated`, `react-native-gesture-handler` | |
-| 미디어 | `expo-image-picker`, `expo-image-manipulator` | 사진 첨부 |
-| 기타 | `expo-clipboard`, `expo-crypto`, `expo-linking`, `react-native-webview`, `react-native-web` | |
-| 품질 | ESLint 9 (`eslint-config-expo`), Prettier 3, `tsc --noEmit` | `npm run check` |
-| 테스트 | Node 내장 test runner + `tsc` 컴파일 fixture | 네트워크·네이티브 모듈 미사용 |
-| CI/CD | GitHub Actions, EAS Build / Submit | 아래 [빌드 및 배포](#9-빌드-및-배포) 참고 |
+| 분류       | 사용 기술                                                                                                                          | 비고                                                        |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 프레임워크 | Expo SDK `~58.1`, React Native `0.88.1`, React `19.3.0`                                                                            |                                                             |
+| 언어       | TypeScript `~6.0` (strict)                                                                                                         | 경로 별칭 `@/*` → `src/*`                                   |
+| 라우팅     | `expo-router` `~58.0`                                                                                                              | 파일 기반 라우팅, `scheme: ozic-ai`                         |
+| 네트워크   | `expo/fetch`, `AbortController`, `TextDecoder`                                                                                     | 스트리밍 본문 읽기                                          |
+| 저장소     | `expo-file-system`                                                                                                                 | 네이티브 `Documents`, 웹은 별도 구현(`localHistory.web.ts`) |
+| UI · 효과  | `@expo/ui`, `expo-glass-effect`, `expo-linear-gradient`, `expo-symbols`, `react-native-reanimated`, `react-native-gesture-handler` |                                                             |
+| 미디어     | `expo-image-picker`, `expo-image-manipulator`                                                                                      | 사진 첨부                                                   |
+| 기타       | `expo-clipboard`, `expo-crypto`, `expo-linking`, `react-native-webview`, `react-native-web`                                        |                                                             |
+| 품질       | ESLint 9 (`eslint-config-expo`), Prettier 3, `tsc --noEmit`                                                                        | `npm run check`                                             |
+| 테스트     | Node 내장 test runner + `tsc` 컴파일 fixture                                                                                       | 네트워크·네이티브 모듈 미사용                               |
+| CI/CD      | GitHub Actions, EAS Build / Submit                                                                                                 | 아래 [빌드 및 배포](#9-빌드-및-배포) 참고                   |
 
 ---
 
@@ -299,22 +299,22 @@ cp .env.example .env.local     # EXPO_PUBLIC_API_URL 설정
 npm run start:go               # Expo Go 로 실행
 ```
 
-| 명령 | 용도 |
-| --- | --- |
-| `npm run start:go` | Expo Go로 개발 서버 실행 |
-| `npm start` | development build 대상으로 실행 |
+| 명령                              | 용도                                                |
+| --------------------------------- | --------------------------------------------------- |
+| `npm run start:go`                | Expo Go로 개발 서버 실행                            |
+| `npm start`                       | development build 대상으로 실행                     |
 | `npm run ios` / `npm run android` | 설치된 개발 클라이언트로 시뮬레이터/에뮬레이터 실행 |
-| `npm run start:go -- --ios` | Expo Go + iOS 시뮬레이터 |
+| `npm run start:go -- --ios`       | Expo Go + iOS 시뮬레이터                            |
 
 ### 환경 변수
 
-| 변수 | 설명 | 비고 |
-| --- | --- | --- |
-| `EXPO_PUBLIC_API_URL` | 기존 NestJS API base URL | **공개 값**. 서버 키 금지. 쿼리·계정 정보 없는 URL만 허용, 배포 빌드는 HTTPS 필수 |
-| `OZIC_IOS_BUNDLE_IDENTIFIER` | iOS 번들 ID | 기본값 `kr.or.reformedchurch.ozicai` |
-| `OZIC_ANDROID_PACKAGE` | Android 패키지명 | 기본값 `kr.or.reformedchurch.ozicai` |
-| `OZIC_EAS_PROJECT_ID` | EAS 프로젝트 ID | |
-| `OZIC_APP_VARIANT` | `development` / `preview` / `production` | production은 위 세 값이 없으면 설정 평가에서 실패 |
+| 변수                         | 설명                                     | 비고                                                                              |
+| ---------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`        | 기존 NestJS API base URL                 | **공개 값**. 서버 키 금지. 쿼리·계정 정보 없는 URL만 허용, 배포 빌드는 HTTPS 필수 |
+| `OZIC_IOS_BUNDLE_IDENTIFIER` | iOS 번들 ID                              | 기본값 `kr.or.reformedchurch.ozicai`                                              |
+| `OZIC_ANDROID_PACKAGE`       | Android 패키지명                         | 기본값 `kr.or.reformedchurch.ozicai`                                              |
+| `OZIC_EAS_PROJECT_ID`        | EAS 프로젝트 ID                          |                                                                                   |
+| `OZIC_APP_VARIANT`           | `development` / `preview` / `production` | production은 위 세 값이 없으면 설정 평가에서 실패                                 |
 
 > 질문 화면은 API 설정 없이도 열리지만, 실제 전송에는 `EXPO_PUBLIC_API_URL`이 필요합니다. 값을 바꾼 뒤에는 Metro를 다시 시작하세요.
 > 실제 기기의 `localhost`는 개발 머신이 아닙니다. Android 에뮬레이터는 보통 `10.0.2.2`, 실제 기기는 LAN 주소나 HTTPS 테스트 주소를 사용하세요.
@@ -341,11 +341,11 @@ npm run export:check  # iOS · Android · Web 번들 export 검증
 
 `eas.json`에 세 가지 EAS 빌드 프로필이 있습니다.
 
-| 프로필 | 배포 방식 | 설명 |
-| --- | --- | --- |
-| `development` | internal | development client 포함 |
-| `preview` | internal | 내부 테스트용 |
-| `production` | store | `autoIncrement`, 운영 API URL·식별자 주입 |
+| 프로필        | 배포 방식 | 설명                                      |
+| ------------- | --------- | ----------------------------------------- |
+| `development` | internal  | development client 포함                   |
+| `preview`     | internal  | 내부 테스트용                             |
+| `production`  | store     | `autoIncrement`, 운영 API URL·식별자 주입 |
 
 ```sh
 # 최초 네이티브 개발 클라이언트 (Xcode / Android SDK 필요)
@@ -386,13 +386,13 @@ npx eas-cli submit --profile production --platform ios
 
 이 저장소는 사람과 AI 에이전트가 함께 작업하도록 계획·결정 기록을 `AI_GUIDE/`에 둡니다. 작업 규칙의 단일 원본은 [`AGENTS.md`](AGENTS.md)입니다.
 
-| 문서 | 내용 |
-| --- | --- |
-| [AI_GUIDE/README.md](AI_GUIDE/README.md) | 가이드 목차 |
-| [AI_GUIDE/ARCHITECTURE.md](AI_GUIDE/ARCHITECTURE.md) | 앱 구조·개발 환경·서버와의 책임 분리 |
-| [AI_GUIDE/SOURCE_MAP.md](AI_GUIDE/SOURCE_MAP.md) | 원본 코드·API 분석 |
-| [AI_GUIDE/MIGRATION.md](AI_GUIDE/MIGRATION.md) | 이식 주의사항과 기능 동등성 |
-| [AI_GUIDE/DECISIONS.md](AI_GUIDE/DECISIONS.md) | 확정·미결 결정 사항 |
-| [AI_GUIDE/PLAN.md](AI_GUIDE/PLAN.md) · [HANDOFF.md](AI_GUIDE/HANDOFF.md) | 공용 계획 · 인계 |
-| [AI_GUIDE/RELEASE.md](AI_GUIDE/RELEASE.md) | 출시 준비 목록 |
-| [AI_GUIDE/tasks/](AI_GUIDE/tasks) | 작업별 계획·검증 기록 (예: [P1-streaming](AI_GUIDE/tasks/P1-streaming.md)) |
+| 문서                                                                     | 내용                                                                       |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| [AI_GUIDE/README.md](AI_GUIDE/README.md)                                 | 가이드 목차                                                                |
+| [AI_GUIDE/ARCHITECTURE.md](AI_GUIDE/ARCHITECTURE.md)                     | 앱 구조·개발 환경·서버와의 책임 분리                                       |
+| [AI_GUIDE/SOURCE_MAP.md](AI_GUIDE/SOURCE_MAP.md)                         | 원본 코드·API 분석                                                         |
+| [AI_GUIDE/MIGRATION.md](AI_GUIDE/MIGRATION.md)                           | 이식 주의사항과 기능 동등성                                                |
+| [AI_GUIDE/DECISIONS.md](AI_GUIDE/DECISIONS.md)                           | 확정·미결 결정 사항                                                        |
+| [AI_GUIDE/PLAN.md](AI_GUIDE/PLAN.md) · [HANDOFF.md](AI_GUIDE/HANDOFF.md) | 공용 계획 · 인계                                                           |
+| [AI_GUIDE/RELEASE.md](AI_GUIDE/RELEASE.md)                               | 출시 준비 목록                                                             |
+| [AI_GUIDE/tasks/](AI_GUIDE/tasks)                                        | 작업별 계획·검증 기록 (예: [P1-streaming](AI_GUIDE/tasks/P1-streaming.md)) |
