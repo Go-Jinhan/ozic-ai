@@ -6,16 +6,16 @@
 
 질문하면 출처와 함께 답변이 **실시간으로 흘러나옵니다.**
 
-![Expo SDK](https://img.shields.io/badge/Expo_SDK-58-000020?logo=expo&logoColor=white)
-![React Native](https://img.shields.io/badge/React_Native-0.88-61DAFB?logo=react&logoColor=black)
-![React](https://img.shields.io/badge/React-19.3-149ECA?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Expo Router](https://img.shields.io/badge/Expo_Router-file--based-4630EB?logo=expo&logoColor=white)
-![Node](https://img.shields.io/badge/Node-%E2%89%A522.13_%3C25-5FA04E?logo=nodedotjs&logoColor=white)
-![Platforms](https://img.shields.io/badge/platform-iOS%20%7C%20Android%20%7C%20Web-lightgrey)
-![Stream](https://img.shields.io/badge/stream-POST%20NDJSON-orange)
-![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
-![License](https://img.shields.io/badge/license-UNLICENSED-red)
+![Expo SDK](https://img.shields.io/badge/Expo_SDK-58-000020?logo=expo&logoColor=white&labelColor=000020)
+![React Native](https://img.shields.io/badge/React_Native-0.88-61DAFB?logo=react&logoColor=black&labelColor=61DAFB)
+![React](https://img.shields.io/badge/React-19.3-149ECA?logo=react&logoColor=white&labelColor=149ECA)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white&labelColor=3178C6)
+![Expo Router](https://img.shields.io/badge/Expo_Router-file--based-4630EB?logo=expo&logoColor=white&labelColor=4630EB)
+![Node](https://img.shields.io/badge/Node-%E2%89%A522.13_%3C25-5FA04E?logo=nodedotjs&logoColor=white&labelColor=5FA04E)
+![Platforms](https://img.shields.io/badge/platform-iOS%20%7C%20Android%20%7C%20Web-lightgrey?labelColor=4A5568)
+![Stream](https://img.shields.io/badge/stream-POST%20NDJSON-orange?labelColor=EA580C)
+![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white&labelColor=2088FF)
+![License](https://img.shields.io/badge/license-UNLICENSED-red?labelColor=DC2626)
 
 <br />
 
